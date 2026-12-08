@@ -35,6 +35,8 @@ export const URL_VERS_SECTION: Record<string, string> = {
   regles: 'regles',
   rotations: 'rotations',
   'a-traiter': 'atraiter',
+  suivi: 'suivi',
+  'mon-espace': 'espace',
 };
 
 /** clé interne → segment d'URL (dérivée, pour ne jamais désynchroniser) */
@@ -67,6 +69,8 @@ export const LIBELLE_SECTION: Record<string, string> = {
   regles: 'Référentiel Feu Vert',
   rotations: 'Avionnage',
   atraiter: 'À traiter',
+  suivi: 'Suivi du centre',
+  espace: 'Mon espace',
 };
 
 /** Sous-onglets adressables, par section. Le premier est celui par défaut. */
@@ -172,6 +176,9 @@ export const ESPACES: readonly GroupeNav[] = [
     id: 'esp-gestion',
     label: 'Gestion',
     onglets: [
+      // Les files et le pilotage qui vivaient dans l'ancien « mode Gestion »
+      // du tableau de bord : ils ont maintenant leur adresse.
+      { section: 'suivi', label: 'Suivi du centre' },
       { section: 'centre', label: 'Mon centre' },
       { section: 'stats', label: 'Statistiques' },
       { section: 'modules', label: 'Modules' },

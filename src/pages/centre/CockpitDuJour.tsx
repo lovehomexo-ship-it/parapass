@@ -8,6 +8,7 @@ import { Avatar } from '../../components/Avatar';
 import { coucherSoleil, libelleCoucher } from '../../lib/soleil';
 import { phaseRotation, siegesOccupes } from '../../lib/avionnage';
 import { FriseRotations } from './FriseRotations';
+import { fondBandeau } from '../../lib/monEspace';
 
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -90,10 +91,23 @@ function Tuile({ to, icone, valeur, unite, titre, legende, accent, children }: {
   );
 }
 
-function Inner({ centreId, centreNom, logoUrl, fondUrl, presents, sauts, enFile, avionnageDisponible }: {
+/** Ce que « Mon espace » change au cockpit. Tout est facultatif : sans rien,
+ *  le cockpit se présente comme avant. */
+interface Reglages {
+  /** Voile sur la photo (30–95) et cadrage vertical (0–100). */
+  voile?: number; cadrage?: number;
+  /** « Bonjour Mathieu » — déjà composé par la page ; absent = pas de mot d'accueil. */
+  salut?: string;
+  montrerTuiles?: boolean; montrerFrise?: boolean;
+  /** Inséré juste sous le bandeau : la décision du jour passe AVANT les chiffres. */
+  apresBandeau?: React.ReactNode;
+}
+
+function Inner({ centreId, centreNom, logoUrl, fondUrl, presents, sauts, enFile, avionnageDisponible,
+  voile = 78, cadrage = 50, salut, montrerTuiles = true, montrerFrise = true, apresBandeau }: {
   centreId: string; centreNom: string; logoUrl: string | null; fondUrl?: string | null;
   presents: number; sauts: number; enFile: number; avionnageDisponible: boolean;
-}) {
+} & Reglages) {
   const [rotations, setRotations] = useState<Rotation[]>([]);
   const [visages, setVisages] = useState<Visage[]>([]);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
@@ -151,8 +165,8 @@ function Inner({ centreId, centreNom, logoUrl, fondUrl, presents, sauts, enFile,
           soit la photo. Les jetons de couleur sont redéfinis localement. */}
       <div className={`flex items-center gap-3 flex-wrap ${fondUrl ? 'relative rounded-2xl overflow-hidden p-4 sm:p-5' : ''}`}
         style={fondUrl ? {
-          minHeight: 150, alignContent: 'flex-end',
-          background: `linear-gradient(180deg, rgba(11,29,58,0.15) 0%, rgba(11,29,58,0.78) 100%), center / cover no-repeat url("${fondUrl}")`,
+          minHeight: 170, alignContent: 'flex-end',
+          background: fondBandeau(fondUrl, voile, cadrage),
           ['--c-text' as string]: '#fff', ['--c-text2' as string]: '#fff', ['--c-muted' as string]: 'rgba(255,255,255,0.86)',
           ['--c-card' as string]: 'rgba(11,29,58,0.45)', ['--c-border' as string]: 'rgba(255,255,255,0.3)',
           ['--sev-vigilance' as string]: '#FDBA74',
@@ -165,7 +179,7 @@ function Inner({ centreId, centreNom, logoUrl, fondUrl, presents, sauts, enFile,
             téléphone, au lieu d'écraser le titre en une colonne d'un mot par
             ligne. */}
         <div className="flex-1" style={{ minWidth: 220 }}>
-          <p className="text-[13px] font-semibold capitalize" style={{ color: 'var(--c-muted)' }}>{date} · {centreNom}</p>
+          <p className="text-[13px] font-semibold capitalize" style={{ color: 'var(--c-muted)' }}>{salut ? `${salut} · ` : ''}{date} · {centreNom}</p>
           <h1 className="text-[22px] sm:text-[28px]" style={{ fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.01em', color: 'var(--c-text)' }}>
             {presents === 0
               ? 'Personne sur le terrain pour l’instant'
@@ -185,7 +199,10 @@ function Inner({ centreId, centreNom, logoUrl, fondUrl, presents, sauts, enFile,
         )}
       </div>
 
+      {apresBandeau}
+
       {/* ── QUATRE TUILES À GRANDS CHIFFRES ─────────────────────────────── */}
+      {montrerTuiles && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Tuile to="/centre/presents" accent="var(--action-texte)" icone={<Users className="w-4 h-4" />}
           titre="Présents" valeur={presents}
@@ -242,12 +259,13 @@ function Inner({ centreId, centreNom, logoUrl, fondUrl, presents, sauts, enFile,
             titre="Repartis" valeur={Math.max(0, visages.length - presents)} legende="ont quitté le terrain" />
         )}
       </div>
+      )}
 
       {/* ── LES RAPPELS DE SÉCURITÉ À PRÉVOIR ── muet s'il n'y en a pas. */}
       <RappelsAPrevoir centreId={centreId} />
 
       {/* ── LA JOURNÉE EN ROTATIONS ── partagée avec l'écran Avionnage. */}
-      {avionnageDisponible && (
+      {avionnageDisponible && montrerFrise && (
         <FriseRotations maintenant={maintenant} coucher={coucher} libelleCoucher={lc?.heure}
           rotations={rotations.map(r => ({
             id: r.id, numero: r.numero, statut: r.statut, heure_prevue: r.heure_prevue,
@@ -264,7 +282,7 @@ function Inner({ centreId, centreNom, logoUrl, fondUrl, presents, sauts, enFile,
 export function CockpitDuJour(props: {
   centreId: string | undefined; centreNom: string; logoUrl: string | null; fondUrl?: string | null;
   presents: number; sauts: number; enFile: number; avionnageDisponible: boolean;
-}) {
+} & Reglages) {
   if (!props.centreId) return null;
   return <ErrorBoundary><Inner {...props} centreId={props.centreId} /></ErrorBoundary>;
 }

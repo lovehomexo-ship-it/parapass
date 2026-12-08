@@ -53,7 +53,9 @@ import { EvenementsSecurite } from './centre/EvenementsSecurite';
 import { ReglesSecurite } from './centre/ReglesSecurite';
 import { Avionnage } from './centre/Avionnage';
 import { GrilleMeteoDZ } from '../components/GrilleMeteoDZ';
-import { BasculeMode, type ModeEcran } from '../components/BasculeMode';
+import { type ModeEcran } from '../components/BasculeMode';
+import { useMonEspace, photoDuBandeau, ACCENTS, type MonEspace } from '../lib/monEspace';
+import { MonEspaceSection } from './centre/MonEspace';
 import { BarreEtat } from '../components/BarreEtat';
 import { Tiroir } from '../components/Tiroir';
 import { SurLeTerrain } from './centre/SurLeTerrain';
@@ -72,7 +74,7 @@ import {
   AlertTriangle, CheckCircle, Clock, ChevronRight, ChevronUp, ChevronDown, Plus, Wrench, Plane,
   Search, Filter, Eye, Trash2, UserCheck, UserX, Download, Upload, Hash, TrendingUp, MapPin,
   Send, Zap, Sun, Moon, GraduationCap, MoreVertical, UserMinus, Euro, BookCheck, Palette,
-  CalendarOff, CheckCircle2, BadgeCheck, ChevronLeft,
+  CalendarOff, CheckCircle2, BadgeCheck, ChevronLeft, SlidersHorizontal,
 } from 'lucide-react';
 import { PlanningCentre } from './PlanningCentre';
 import { GestionPliage } from './centre/GestionPliage';
@@ -107,6 +109,8 @@ interface Centre {
   nom_dt: string | null;
   /** Ordre du menu voulu par le centre — partiel par nature (cf. `ordonnerMenu`). */
   ordre_menu: string[] | null;
+  /** Centre de démonstration, partagé par tous les visiteurs du site. */
+  is_demo?: boolean;
 }
 
 interface LicencieSummary {
@@ -459,9 +463,9 @@ function ZoneTitre({ children }: { children: React.ReactNode }) {
 
 function DashboardHome({
   centre, stats, onNavigate, carnetsEnAttente, presentsDuJour = 0, mode,
-  briefingSlot, acquittementSlot, terrainSlot, presentsSlot, meteoSlot, onAllerGestion, onChangerMode,
-  encadrementSlot, relancesSlot, vigilanceSlot, avionnageSlot, enAttenteAvionnage = 0,
-  avionnageDisponible = true,
+  briefingSlot, acquittementSlot, terrainSlot, presentsSlot, meteoSlot, onAllerGestion,
+  encadrementSlot, relancesSlot, vigilanceSlot, enAttenteAvionnage = 0,
+  avionnageDisponible = true, espace, salut,
 }: {
   centre: Centre | null;
   stats: DashStats;
@@ -469,20 +473,22 @@ function DashboardHome({
   carnetsEnAttente: number;
   /** Têtes déclarées présentes aujourd'hui, repartis exclus. */
   presentsDuJour?: number;
-  /** F14 — deux métiers, deux modes : le corps de l'écran en dépend. */
+  /** « journee » : la page Aujourd'hui. « gestion » : le Suivi du centre.
+   *  Ce sont deux ADRESSES désormais, plus une bascule dans la page. */
   mode: ModeEcran;
+  /** Les réglages personnels du DT (« Mon espace ») et son mot d'accueil. */
+  espace: MonEspace;
+  salut?: string;
   briefingSlot?: React.ReactNode;      // Briefing du jour (mode Journée)
   acquittementSlot?: React.ReactNode;  // F01 — carte compacte à côté du briefing
   terrainSlot?: React.ReactNode;       // F08 — tableau unique « Sur le terrain »
   presentsSlot?: React.ReactNode;      // Aperçu nominatif des présents (mode Gestion)
   meteoSlot?: React.ReactNode;         // F03 — tiroir replié
-  /** F07 — bascule en Gestion et ouvre la file visée. */
+  /** F07 — ouvre la file visée. */
   onAllerGestion: (section: string, sousOnglet?: string) => void;
-  onChangerMode: (m: ModeEcran) => void;
   encadrementSlot?: React.ReactNode;   // Encadrement des séances (zone Aujourd'hui)
   relancesSlot?: React.ReactNode;      // Échéances à relancer (zone À traiter)
   vigilanceSlot?: React.ReactNode;     // Vigilance charge alaire (zone À traiter)
-  avionnageSlot?: React.ReactNode;     // Mode Avionnage — planches + file
   /** Pastille de la bascule : personnes en file. Comptée UNE fois, dans la page. */
   enAttenteAvionnage?: number;
   /** Module Avionnage souscrit. Défaut vrai : aucun appelant existant ne change. */
@@ -650,16 +656,6 @@ function DashboardHome({
 
       </>)}
 
-      {/* F14 — la bascule, en tête de la zone de contenu. */}
-      <div className="mb-4">
-        <BasculeMode mode={mode} onChange={onChangerMode}
-          // Le même total que la barre « À traiter » : un chiffre qui diffère
-          // d'un endroit à l'autre pour la même question ne vaut rien.
-          enAttenteGestion={exigencesNonCouvertes + licencesExpirees + carnetsEnAttente + alerteMedical + stats.demandesAttente}
-          enAttenteAvionnage={enAttenteAvionnage}
-          avionnageDisponible={avionnageDisponible} />
-      </div>
-
       {/* ══ MODE JOURNÉE — le terrain ═══════════════════════════════════════
           F14 : deux métiers, deux modes. L'ordre suit le geste du DT —
           ciel → décision → briefing → personnes. */}
@@ -668,9 +664,19 @@ function DashboardHome({
           {/* LE COCKPIT : l'état du jour en grand, d'abord. Il lit, il ne
               décide rien — mêmes compteurs que la barre d'état. */}
           <CockpitDuJour centreId={centre?.id} centreNom={centre?.nom ?? ''}
-            logoUrl={centre?.logo_url ?? null} fondUrl={centre?.fond_url ?? null} presents={presentsDuJour}
+            logoUrl={centre?.logo_url ?? null} fondUrl={photoDuBandeau(espace, centre?.fond_url)} presents={presentsDuJour}
             sauts={stats.sautsAujourdhui} enFile={enAttenteAvionnage}
-            avionnageDisponible={avionnageDisponible} />
+            avionnageDisponible={avionnageDisponible}
+            voile={espace.voile} cadrage={espace.cadrage} salut={salut}
+            montrerTuiles={espace.blocs.tuiles} montrerFrise={espace.blocs.frise}
+            // LA DÉCISION D'ABORD : « peut-on sauter ? » se lit avant les
+            // chiffres. Elle était sous la frise, hors de l'écran à l'ouverture.
+            apresBandeau={espace.blocs.decision ? (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+                <DecisionDuJour centreId={centre?.id} />
+                <div className="space-y-4">{briefingSlot}{acquittementSlot}</div>
+              </div>
+            ) : undefined} />
 
           {/* F07 + F12 — six pastilles au lieu de six rangées pleine largeur.
               La barre est construite ICI, où licencesExpirees et alerteMedical
@@ -702,21 +708,11 @@ function DashboardHome({
               onAller: () => onAllerGestion('demandes') },
           ]} />
 
-          {/* DÉCISION ET BRIEFING CÔTE À CÔTE. Empilés pleine largeur, ils
-              faisaient deux bandes à moitié vides — l'effet « clairsemé ». */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-            <DecisionDuJour centreId={centre?.id} />
-            <div className="space-y-4">{briefingSlot}{acquittementSlot}</div>
-          </div>
-          {terrainSlot}
+          {espace.blocs.terrain && terrainSlot}
 
-          {meteoSlot}
+          {espace.blocs.meteo && meteoSlot}
         </>
       )}
-
-      {/* ══ MODE AVIONNAGE — le chef d'avionnage ══════════════════════════
-          Troisième métier. Planches à gauche, file à droite. */}
-      {mode === 'avionnage' && avionnageDisponible && avionnageSlot}
 
       {/* ══ MODE GESTION — le centre ════════════════════════════════════════
           Les files à traiter. Aucun bloc n'a disparu : ils sont ici. */}
@@ -3053,16 +3049,12 @@ export function CentreDashboardPage() {
   const activeSection = sectionDepuisUrl(segmentUrl);
   const modeKiosque = searchParams.get('kiosque') === '1';
 
-  // F14 — le mode vit dans l'URL pour être partageable et compatible avec le
-  // retour arrière ; le localStorage ne sert qu'au PROCHAIN accès, jamais à
-  // contredire une URL explicite.
+  // Les trois « modes » du tableau de bord (Journée, Avionnage, Gestion)
+  // faisaient double emploi avec le menu. Chacun a désormais son adresse :
+  // Aujourd'hui, l'espace Avionnage, et « Suivi du centre » dans Gestion.
+  // Un ancien favori en `?mode=…` est reconduit au bon endroit plus bas.
   const modeUrl = searchParams.get('mode');
-  const lireMode = (v: string | null): ModeEcran | null =>
-    v === 'gestion' || v === 'avionnage' || v === 'journee' ? v : null;
-  const modeDemande: ModeEcran = lireMode(modeUrl)
-    ?? (() => { try { return lireMode(localStorage.getItem('parapass.centre.mode')) ?? 'journee'; }
-                catch { return 'journee'; } })();
-  // Pastille « Avionnage » de la bascule : nombre de personnes en file. Lu
+  // Personnes en file d'avionnage (tuile « En file » du cockpit). Lu
   // depuis file_avionnage — la même autorité que l'écran, pas un calcul à part.
   const [enAttenteAvionnage, setEnAttenteAvionnage] = useState(0);
   useEffect(() => {
@@ -3078,13 +3070,6 @@ export function CentreDashboardPage() {
       .subscribe();
     return () => { supabase.removeChannel(canal); };
   }, [centreId]);
-
-  const changerMode = useCallback((m: ModeEcran) => {
-    try { localStorage.setItem('parapass.centre.mode', m); } catch { /* mode privé */ }
-    const q = new URLSearchParams(window.location.search);
-    q.set('mode', m);
-    navigate({ pathname: window.location.pathname, search: q.toString() });
-  }, [navigate]);
 
   // Les enfants continuent d'appeler onNavigate('validations') : on traduit ici.
   const setActiveSection = useCallback((s: string, sousOnglet?: string) => {
@@ -3147,7 +3132,14 @@ export function CentreDashboardPage() {
   // l'interrupteur du jour. Deux questions distinctes, deux réglages : un seul
   // drapeau pour les deux nous avait déjà coûté un bouton qui ne partait pas.
   const avionnageDisponible = activeModules.has('avionnage');
-  const mode: ModeEcran = modeDemande === 'avionnage' && !avionnageDisponible ? 'journee' : modeDemande;
+  const mode: ModeEcran = activeSection === 'suivi' ? 'gestion' : 'journee';
+  useEffect(() => {
+    if (activeSection !== 'dashboard' || !modeUrl) return;
+    if (modeUrl === 'gestion') navigate(urlDeSection('suivi'), { replace: true });
+    else if (modeUrl === 'avionnage' && avionnageDisponible) navigate(urlDeSection('rotations'), { replace: true });
+  }, [activeSection, modeUrl, avionnageDisponible, navigate]);
+  const { espace, local: espaceLocal, enregistrer: enregistrerEspace } = useMonEspace(profile, centre?.is_demo === true);
+  const couleurAccent = ACCENTS[espace.accent].couleur;
   const [drawerLicencie, setDrawerLicencie] = useState<LicencieSummary | null>(null);
   const [drawerInitialTab, setDrawerInitialTab] = useState<'carte' | 'sauts' | 'messages' | 'actions'>('carte');
   // Le tiroir d'une fiche licencié a sa propre URL (/centre/licencies/<id>) :
@@ -3191,10 +3183,9 @@ export function CentreDashboardPage() {
   // Titre de l'onglet du navigateur, par écran (favoris et historique lisibles).
   useEffect(() => {
     const libelle = activeSection === 'dashboard'
-      ? (mode === 'gestion' ? 'Gestion' : mode === 'avionnage' ? 'Avionnage' : "Aujourd'hui")
-      : (LIBELLE_SECTION[activeSection] ?? 'Centre');
+      ? "Aujourd'hui" : (LIBELLE_SECTION[activeSection] ?? 'Centre');
     document.title = centre?.nom ? `${libelle} — ${centre.nom} · ParaPass` : `${libelle} — ParaPass`;
-  }, [activeSection, centre?.nom, mode]);
+  }, [activeSection, centre?.nom]);
   const { totalUnread: msgUnread } = useConversations(profile?.id);
 
   useEffect(() => {
@@ -3473,9 +3464,9 @@ export function CentreDashboardPage() {
                 padding: compact ? '10px 0' : '9px 12px',
                 fontSize: 13,
                 fontWeight: isActive ? 600 : 400,
-                background: isActive ? 'rgba(249,115,22,0.1)' : 'transparent',
-                color: isActive ? '#F97316' : 'var(--c-muted)',
-                borderLeft: isActive ? '2px solid #F97316' : '2px solid transparent',
+                background: isActive ? `color-mix(in srgb, ${couleurAccent} 12%, transparent)` : 'transparent',
+                color: isActive ? couleurAccent : 'var(--c-muted)',
+                borderLeft: isActive ? `2px solid ${couleurAccent}` : '2px solid transparent',
                 borderRadius: isActive ? '0 8px 8px 0' : 8,
               }}
               onMouseEnter={(e) => { if (!isActive) { (e.currentTarget as HTMLElement).style.background = 'var(--c-card)'; (e.currentTarget as HTMLElement).style.color = 'var(--c-text2)'; } }}
@@ -3513,6 +3504,19 @@ export function CentreDashboardPage() {
               style={{ ...(compact ? { position: 'absolute', top: 2, right: 4, lineHeight: 1 } : {}),
                        background: 'rgba(239,68,68,0.2)', color: 'var(--sev-critique)' }}>{notifCount}</span>
           )}
+        </button>
+        {/* Mes réglages d'affichage — à côté de mon nom, pas dans « Mon centre ». */}
+        <button type="button"
+          onClick={() => { setActiveSection('espace'); setSidebarOpen(false); }}
+          aria-current={activeSection === 'espace' ? 'page' : undefined}
+          title={compact ? 'Mon espace' : undefined}
+          aria-label={compact ? 'Mon espace' : undefined}
+          className={`w-full flex items-center rounded-lg transition ${compact ? 'justify-center' : 'gap-2.5'}`}
+          style={{ padding: compact ? '10px 0' : '9px 12px', fontSize: 13,
+                   fontWeight: activeSection === 'espace' ? 600 : 400,
+                   color: activeSection === 'espace' ? couleurAccent : 'var(--c-dim)' }}>
+          <SlidersHorizontal className="w-4 h-4 flex-shrink-0" />
+          {!compact && <span className="flex-1 text-left">Mon espace</span>}
         </button>
         {/* En colonne quand la barre est réduite : quatre éléments côte à côte
             ne tiennent pas dans 60 px, et débordaient sur le contenu. */}
@@ -3715,7 +3719,7 @@ export function CentreDashboardPage() {
             );
           })()}
 
-          {activeSection === 'dashboard' && (
+          {(activeSection === 'dashboard' || activeSection === 'suivi') && (
             <>
               {/* Dashboard réagencé : En-tête → Aujourd'hui → À traiter → Pilotage → Météo.
                   Les blocs opérationnels sont passés en slots pour respecter l'ordre. */}
@@ -3731,13 +3735,13 @@ export function CentreDashboardPage() {
                     carnetsEnAttente={carnetsEnAttente}
                     presentsDuJour={aTraiter.presents}
                     mode={mode}
-                    onChangerMode={changerMode}
-                    onAllerGestion={(section, sousOnglet) => { changerMode('gestion'); setActiveSection(section, sousOnglet); }}
+                    espace={espace}
+                    salut={espace.salut.trim() ? `${espace.salut.trim()} ${profile.prenom ?? ''}`.trim() : undefined}
+                    onAllerGestion={setActiveSection}
                     briefingSlot={centreId ? <BriefingRecapDZ centreId={centreId} onOuvrir={() => setActiveSection('briefing')} /> : undefined}
                     acquittementSlot={centreId ? <SuiviAcquittements centreId={centreId} listerManquants={false} masquerSiComplet /> : undefined}
                     terrainSlot={centreId ? <SurLeTerrain centreId={centreId} /> : undefined}
                     presentsSlot={centreId ? <ApercuPresents centreId={centreId} /> : undefined}
-                    avionnageSlot={centreId && avionnageDisponible ? <Avionnage centreId={centreId} /> : undefined}
                     avionnageDisponible={avionnageDisponible}
                     enAttenteAvionnage={enAttenteAvionnage}
                     meteoSlot={centreId ? (
@@ -3771,6 +3775,11 @@ export function CentreDashboardPage() {
                   l'Avionnage et la Gestion. Ils sont dans le tiroir meteoSlot
                   du mode Journée, leur seul endroit (règle 3). */}
             </>
+          )}
+          {activeSection === 'espace' && (
+            <MonEspaceSection espace={espace} local={espaceLocal} enregistrer={enregistrerEspace}
+              userId={profile.id} centreId={centreId} prenom={profile.prenom ?? ''}
+              centreNom={centre.nom} fondDuCentre={centre.fond_url ?? null} />
           )}
           {activeSection === 'atraiter' && (
             <ATraiterSection lignes={[

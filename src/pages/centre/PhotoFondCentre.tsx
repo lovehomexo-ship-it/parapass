@@ -13,13 +13,13 @@ import { supabase } from '../../lib/supabase';
 const LARGEUR_MAX = 1920;
 
 /** Réduit l'image et la renvoie en JPEG. */
-async function reduire(fichier: File): Promise<Blob> {
+export async function reduire(fichier: File, largeurMax = LARGEUR_MAX): Promise<Blob> {
   const url = URL.createObjectURL(fichier);
   try {
     const img = await new Promise<HTMLImageElement>((ok, ko) => {
       const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Image illisible')); i.src = url;
     });
-    const echelle = Math.min(1, LARGEUR_MAX / img.naturalWidth);
+    const echelle = Math.min(1, largeurMax / img.naturalWidth);
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * echelle);
     c.height = Math.round(img.naturalHeight * echelle);
