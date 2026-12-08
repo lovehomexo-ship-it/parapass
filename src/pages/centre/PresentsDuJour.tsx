@@ -293,7 +293,7 @@ function Inner({ centreId }: { centreId: string }) {
     <div className="space-y-3">
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: 'var(--c-text)' }}>
-          <MapPin className="w-6 h-6" style={{ color: 'var(--accent-texte)' }} aria-hidden /> Présents sur la DZ
+          <MapPin className="w-6 h-6" style={{ color: 'var(--accent-texte)' }} aria-hidden /> Présents du jour
         </h1>
         <p className="text-xs mt-1" style={{ color: 'var(--c-dim)' }}>
           Chaque parachutiste déclare lui-même sa présence. Le centre lit ce registre, il n’y inscrit personne —

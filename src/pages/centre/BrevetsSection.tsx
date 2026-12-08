@@ -38,7 +38,7 @@ export function BrevetsSection({ centreId }: { centreId: string }) {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <GraduationCap className="w-6 h-6" style={{ color: '#F97316' }} /> Progression brevets
+          <GraduationCap className="w-6 h-6" style={{ color: '#F97316' }} /> Progression des brevets
         </h1>
         <p className="text-xs mt-1" style={{ color: 'var(--c-dim)' }}>
           L'élève se déclare prêt, le moniteur agréé valide, le DT supervise. Aucune validation automatique — l'humain acte, tout est tracé.

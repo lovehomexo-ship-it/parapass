@@ -3,7 +3,7 @@ import { MODULES, computeActiveModules } from '../data/modules';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   sectionDepuisUrl, urlDeSection, sousOngletValide, estIdentifiant, LIBELLE_SECTION,
-  groupeDeSection, cleOnglet, ordonnerMenu,
+  ESPACES, espaceDeSection, ongletsVisibles, cleOnglet, ordonnerMenu,
 } from './centre/routesCentre';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/ThemeContext';
@@ -68,13 +68,11 @@ import { PresentsDuJour } from './centre/PresentsDuJour';
 import { EncadrementSection } from './centre/EncadrementSection';
 import { EquipeUnifiee } from './centre/EquipeUnifiee';
 import {
-  Home, Users, ClipboardList, Activity, BarChart2, Calendar, Megaphone,
-  Settings, Shield, MessageSquare, Bell, LogOut, Menu, X,
-  AlertTriangle, CheckCircle, Clock, ChevronRight, ChevronUp, ChevronDown, Plus, Wrench, ShieldAlert, Plane,
-  Search, Filter, Eye, Trash2, UserCheck, UserX,
-  Download, Upload, Hash, TrendingUp, MapPin, Send, Zap, Sun, Moon,
-  GraduationCap, MoreVertical, UserMinus, Euro, BookCheck, Puzzle,
-  Palette, CalendarOff, CheckCircle2, BadgeCheck, ChevronLeft,
+  Home, Users, ClipboardList, Calendar, Settings, MessageSquare, Bell, LogOut, Menu, X,
+  AlertTriangle, CheckCircle, Clock, ChevronRight, ChevronUp, ChevronDown, Plus, Wrench, Plane,
+  Search, Filter, Eye, Trash2, UserCheck, UserX, Download, Upload, Hash, TrendingUp, MapPin,
+  Send, Zap, Sun, Moon, GraduationCap, MoreVertical, UserMinus, Euro, BookCheck, Palette,
+  CalendarOff, CheckCircle2, BadgeCheck, ChevronLeft,
 } from 'lucide-react';
 import { PlanningCentre } from './PlanningCentre';
 import { GestionPliage } from './centre/GestionPliage';
@@ -260,11 +258,36 @@ function AvatarCircle({
 
 // ─── SousOnglets : barre horizontale scrollable sous un menu parent ────────────
 
-function SousOnglets<T extends string>({ tabs, active, onChange }: {
-  tabs: { key: T; label: string }[];
+function SousOnglets<T extends string>({ tabs, active, onChange, secondaire = false }: {
+  tabs: { key: T; label: string; compte?: number }[];
   active: T;
   onChange: (k: T) => void;
+  /** Seconde barre, à l'intérieur d'un écran : des pastilles, pour qu'on ne la
+   *  confonde pas avec les onglets de l'espace juste au-dessus. */
+  secondaire?: boolean;
 }) {
+  if (secondaire) {
+    return (
+      <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
+        {tabs.map(t => (
+          <button
+            key={t.key}
+            onClick={() => onChange(t.key)}
+            aria-pressed={active === t.key}
+            className="px-3.5 text-[13px] font-semibold whitespace-nowrap transition rounded-full flex-shrink-0"
+            style={{
+              minHeight: 36,
+              background: active === t.key ? 'rgba(37,99,235,0.12)' : 'var(--c-card)',
+              color: active === t.key ? 'var(--c-text)' : 'var(--c-muted)',
+              border: `1px solid ${active === t.key ? '#2563EB' : 'var(--c-border)'}`,
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="flex gap-1 mb-5 overflow-x-auto pb-1" style={{ borderBottom: '1px solid var(--c-border)' }}>
       {tabs.map(t => (
@@ -287,8 +310,69 @@ function SousOnglets<T extends string>({ tabs, active, onChange }: {
           }}
         >
           {t.label}
+          {t.compte != null && t.compte > 0 && (
+            <span className="ml-2 text-xs rounded-full px-1.5 py-0.5 font-semibold tabular-nums"
+              style={{ background: 'rgba(239,68,68,0.2)', color: 'var(--sev-critique)' }}>
+              {t.compte}
+            </span>
+          )}
         </button>
       ))}
+    </div>
+  );
+}
+
+// ─── À traiter : une seule liste pour tout ce qui attend une décision ──────────
+
+/**
+ * Quatre pastilles rouges vivaient dans quatre coins du menu. On les lit ici
+ * d'un coup d'œil, chacune avec son lien : la liste ne compte rien elle-même,
+ * elle affiche les compteurs déjà chargés par la page (`compteurs_a_traiter`).
+ */
+function ATraiterSection({ lignes }: {
+  lignes: { cle: string; label: string; detail: string; compte: number; ouvrir: () => void }[];
+}) {
+  const enAttente = lignes.filter(l => l.compte > 0);
+  const total = enAttente.reduce((n, l) => n + l.compte, 0);
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold" style={{ color: 'var(--c-text)' }}>À traiter</h1>
+        <p className="text-[13px] mt-0.5" style={{ color: 'var(--c-muted)' }}>
+          {total === 0
+            ? 'Rien n’attend de décision pour l’instant.'
+            : `${total} élément${total > 1 ? 's' : ''} attend${total > 1 ? 'ent' : ''} une décision.`}
+        </p>
+      </div>
+      {enAttente.length === 0 ? (
+        <div className="rounded-2xl p-10 text-center" style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
+          <CheckCircle2 className="w-9 h-9 mx-auto mb-3" style={{ color: 'var(--sev-conforme)' }} aria-hidden />
+          <p className="text-sm font-semibold" style={{ color: 'var(--c-text)' }}>Tout est à jour</p>
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {enAttente.map(l => (
+            <li key={l.cle}>
+              <button type="button" onClick={l.ouvrir}
+                className="w-full flex items-center gap-4 rounded-2xl px-5 text-left transition hover:brightness-[0.98]"
+                style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)', minHeight: 68 }}>
+                <span className="text-2xl font-extrabold tabular-nums flex-shrink-0 text-center"
+                  style={{ color: 'var(--sev-critique)', minWidth: 44 }}>{l.compte}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-bold" style={{ color: 'var(--c-text)' }}>{l.label}</span>
+                  <span className="block text-xs truncate" style={{ color: 'var(--c-muted)' }}>{l.detail}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--c-dim)' }} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {lignes.some(l => l.compte === 0) && enAttente.length > 0 && (
+        <p className="text-xs" style={{ color: 'var(--c-dim)' }}>
+          À jour : {lignes.filter(l => l.compte === 0).map(l => l.label.toLowerCase()).join(', ')}.
+        </p>
+      )}
     </div>
   );
 }
@@ -1914,9 +1998,8 @@ function OrdreDuMenu({ centre, entrees, onSaved }: {
     <div className="rounded-2xl p-5" style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
       <h2 className="text-lg font-bold mb-1" style={{ color: 'var(--c-text)' }}>Ordre du menu</h2>
       <p className="text-xs mb-4" style={{ color: 'var(--c-muted)' }}>
-        Rangez les entrées de la colonne de gauche dans l’ordre qui correspond à votre
-        journée. Seules les entrées de votre abonnement figurent ici ; un module
-        souscrit plus tard se rangera tout seul à sa place, vous n’aurez rien à refaire.
+        Rangez les espaces de la colonne de gauche dans l’ordre qui correspond à votre
+        journée. Les écrans de chaque espace restent à leur place, dans ses onglets.
       </p>
 
       <ol className="space-y-1 mb-4">
@@ -3108,7 +3191,7 @@ export function CentreDashboardPage() {
   // Titre de l'onglet du navigateur, par écran (favoris et historique lisibles).
   useEffect(() => {
     const libelle = activeSection === 'dashboard'
-      ? (mode === 'gestion' ? 'Gestion' : mode === 'avionnage' ? 'Avionnage' : 'Journée')
+      ? (mode === 'gestion' ? 'Gestion' : mode === 'avionnage' ? 'Avionnage' : "Aujourd'hui")
       : (LIBELLE_SECTION[activeSection] ?? 'Centre');
     document.title = centre?.nom ? `${libelle} — ${centre.nom} · ParaPass` : `${libelle} — ParaPass`;
   }, [activeSection, centre?.nom, mode]);
@@ -3272,38 +3355,40 @@ export function CentreDashboardPage() {
 
   const isActivePlan = isPlanActif(centre);
 
-  const navItemsBruts = [
-    { key: 'dashboard', label: 'Tableau de bord', icon: Home },
-    // Trois entrées portent chacune deux écrans : le détail se choisit dans la
-    // barre d'onglets, pas dans la colonne de gauche (cf. GROUPES_NAV).
-    { key: 'presents', label: 'Licenciés & équipe', icon: Users },
-    { key: 'demandes', label: 'Demandes', icon: ClipboardList,
-      badge: aTraiter.adhesions + aTraiter.carnets },
-    { key: 'sauts', label: 'Activité des sauts', icon: Activity, badge: aTraiter.sauts },
-    { key: 'briefing', label: 'Briefing du jour', icon: Megaphone },
-    ...(activeModules.has('academy')
-      // Épreuves déclarées prêtes ET questions en attente de relecture : deux
-      // décisions du DT, dans le même écran, donc une seule pastille.
-      ? [{ key: 'academy', label: 'Academy', icon: GraduationCap,
-           badge: aTraiter.brevets + aTraiter.questions }]
-      : []),
-    { key: 'planning', label: 'Planning DZ', icon: Calendar },
-    ...(activeModules.has('avionnage') ? [{ key: 'rotations', label: 'Avionnage', icon: Plane }] : []),
-    { key: 'materiel', label: 'Matériel', icon: Wrench },
-    { key: 'regles', label: 'Sécurité', icon: ShieldAlert },
-    { key: 'journal', label: 'Journal de bord', icon: BookCheck },
-    { key: 'stats', label: 'Statistiques', icon: BarChart2 },
-    { key: 'centre', label: 'Mon centre', icon: Settings },
-    { key: 'messages', label: 'Messages', icon: MessageSquare, badge: msgUnread },
-    ...(activeModules.has('pliage') ? [{ key: 'pliage', label: 'Module pliage', icon: Shield }] : []),
-    ...(activeModules.has('finances') ? [{ key: 'finances', label: 'Finances', icon: Euro }] : []),
-    ...(activeModules.has('tandem') ? [{ key: 'tandem', label: 'Module Tandem', icon: GraduationCap }] : []),
-    { key: 'modules', label: 'Modules', icon: Puzzle },
-  ];
+  // ── Le menu : cinq espaces, plus « À traiter » ────────────────────────────
+  // Chaque compteur est rattaché à l'ONGLET où la décision se prend ; la
+  // pastille d'un espace n'est que la somme de ses onglets, et « À traiter »
+  // les additionne tous. Un seul calcul, donc un seul nombre partout.
+  const compteParOnglet: Record<string, number> = {
+    demandes: aTraiter.adhesions,
+    validations: aTraiter.carnets,
+    sauts: aTraiter.sauts,
+    academy: activeModules.has('academy') ? aTraiter.brevets + aTraiter.questions : 0,
+    messages: msgUnread,
+  };
+  const totalATraiter = Object.values(compteParOnglet).reduce((n, v) => n + v, 0);
+  compteParOnglet.atraiter = 0;
+  const ICONE_ESPACE: Record<string, typeof Home> = {
+    'esp-traiter': ClipboardList, 'esp-jour': Home, 'esp-avionnage': Plane,
+    'esp-personnes': Users, 'esp-materiel': Wrench, 'esp-gestion': Settings,
+  };
+  const navItemsBruts = ESPACES
+    .map(espace => ({ espace, onglets: ongletsVisibles(espace, activeModules) }))
+    .filter(e => e.onglets.length > 0)
+    .map(({ espace, onglets }) => ({
+      key: espace.id,
+      label: espace.label,
+      icon: ICONE_ESPACE[espace.id] ?? Home,
+      onglets,
+      // « À traiter » porte le total ; les autres espaces n'affichent rien,
+      // sinon le même dossier serait compté deux fois dans la colonne.
+      badge: espace.id === 'esp-traiter' ? totalATraiter : 0,
+    }));
 
   // L'ordre du centre s'applique ICI, sur la liste déjà filtrée par les modules
-  // souscrits : une entrée absente de l'abonnement n'a pas de place à tenir.
+  // souscrits : un espace vide n'a pas de place à tenir.
   const navItems = ordonnerMenu(navItemsBruts, centre?.ordre_menu);
+  const espaceActif = espaceDeSection(activeSection);
 
   if (authLoading || loading) {
     return (
@@ -3372,16 +3457,14 @@ export function CentreDashboardPage() {
       <nav className="flex-1 min-h-0 px-2 py-3 space-y-0.5 overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
         {navItems.map(item => {
           const Icon = item.icon;
-          // Une entrée de groupe reste allumée sur n'importe lequel de ses écrans.
-          const groupe = groupeDeSection(item.key);
-          const isActive = groupe
-            ? groupe.onglets.some(o => o.section === activeSection)
-            : activeSection === item.key;
-          const isMsgBadge = item.key === 'messages';
+          // Un espace reste allumé sur n'importe lequel de ses écrans.
+          const isActive = espaceActif?.id === item.key;
+          const premier = item.onglets[0];
           return (
             <button
               key={item.key}
-              onClick={() => { setActiveSection(item.key); setSidebarOpen(false); }}
+              onClick={() => { setActiveSection(premier.section, premier.sousOnglet); setSidebarOpen(false); }}
+              aria-current={isActive ? 'page' : undefined}
               title={compact ? item.label : undefined}
               aria-label={compact ? item.label : undefined}
               className={`w-full flex items-center transition-all ${compact ? 'justify-center' : 'gap-2.5 px-3 text-left'}`}
@@ -3403,8 +3486,7 @@ export function CentreDashboardPage() {
               {item.badge != null && item.badge > 0 && (
                 <span className="text-xs rounded-full px-1.5 py-0.5 min-w-[18px] text-center font-semibold"
                   style={{ ...(compact ? { position: 'absolute', top: 2, right: 4, lineHeight: 1 } : {}),
-                  background: isMsgBadge ? 'rgba(59,130,246,0.25)' : 'rgba(239,68,68,0.2)',
-                  color: isMsgBadge ? '#60A5FA' : 'var(--sev-critique)',
+                  background: 'rgba(239,68,68,0.2)', color: 'var(--sev-critique)',
                 }}>
                   {item.badge}
                 </span>
@@ -3558,14 +3640,10 @@ export function CentreDashboardPage() {
                 className="hover:underline" style={{ color: 'var(--c-muted)', minHeight: 24 }}>
                 {centre?.nom ?? 'Centre'}
               </button>
-              {activeSection !== 'dashboard' && (
-                <>
-                  <ChevronRight className="w-3 h-3 flex-shrink-0" style={{ color: 'var(--c-dim)' }} aria-hidden />
-                  <span className="font-semibold" style={{ color: 'var(--c-text)' }}>
-                    {groupeDeSection(activeSection)?.label ?? LIBELLE_SECTION[activeSection] ?? activeSection}
-                  </span>
-                </>
-              )}
+              <ChevronRight className="w-3 h-3 flex-shrink-0" style={{ color: 'var(--c-dim)' }} aria-hidden />
+              <span className="font-semibold" style={{ color: 'var(--c-text)' }}>
+                {espaceActif?.label ?? LIBELLE_SECTION[activeSection] ?? activeSection}
+              </span>
               {drawerLicencie && (
                 <>
                   <ChevronRight className="w-3 h-3 flex-shrink-0" style={{ color: 'var(--c-dim)' }} aria-hidden />
@@ -3576,18 +3654,26 @@ export function CentreDashboardPage() {
               )}
             </nav>
           )}
-          {/* Les écrans regroupés se choisissent ici, à l'horizontale : la colonne
-              de gauche n'en porte plus qu'une entrée. Rien n'a bougé de place —
-              chaque onglet garde sa section, son URL et ses favoris. */}
+          {/* Les écrans d'un espace se choisissent ici, à l'horizontale : la
+              colonne de gauche n'en porte plus qu'une entrée. Rien n'a bougé de
+              place — chaque onglet garde sa section, son URL et ses favoris. */}
           {(() => {
-            const groupe = groupeDeSection(activeSection);
-            if (!groupe || modeKiosque) return null;
-            const actif = groupe.onglets.find(o =>
+            if (!espaceActif || modeKiosque) return null;
+            const onglets = ongletsVisibles(espaceActif, activeModules);
+            if (onglets.length < 2) return null;
+            const actif = onglets.find(o =>
               o.section === activeSection && (!o.sousOnglet || o.sousOnglet === equipeTab));
             return (
               <SousOnglets
-                tabs={groupe.onglets.map(o => ({ key: cleOnglet(o), label: o.label }))}
-                active={cleOnglet(actif ?? groupe.onglets[0])}
+                tabs={onglets.map(o => ({
+                  key: cleOnglet(o), label: o.label,
+                  // Un compteur par SECTION : « Mon équipe » et « Encadrement »
+                  // partagent la leur et n'en portent pas.
+                  compte: o.sousOnglet ? 0 : compteParOnglet[o.section],
+                }))}
+                // Aucun onglet allumé sur un module non souscrit atteint par
+                // son adresse : le message juste en dessous dit pourquoi.
+                active={actif ? cleOnglet(actif) : ''}
                 // UNE seule navigation : `setActiveSection` sait déjà poser le
                 // sous-onglet. En appeler deux (setEquipeTab puis celle-ci)
                 // faisait gagner la seconde, sans sous-onglet — « Encadrement du
@@ -3686,6 +3772,30 @@ export function CentreDashboardPage() {
                   du mode Journée, leur seul endroit (règle 3). */}
             </>
           )}
+          {activeSection === 'atraiter' && (
+            <ATraiterSection lignes={[
+              { cle: 'adhesions', label: "Demandes d'adhésion", compte: aTraiter.adhesions,
+                detail: 'Des parachutistes demandent à rejoindre le centre',
+                ouvrir: () => setActiveSection('demandes') },
+              { cle: 'carnets', label: 'Attestations de carnet', compte: aTraiter.carnets,
+                detail: 'Des carnets de sauts attendent votre signature',
+                ouvrir: () => setActiveSection('validations') },
+              { cle: 'sauts', label: 'Sauts à valider', compte: aTraiter.sauts,
+                detail: 'Des sauts déclarés par vos licenciés',
+                ouvrir: () => setActiveSection('sauts') },
+              ...(activeModules.has('academy') ? [
+                { cle: 'brevets', label: 'Épreuves de brevet', compte: aTraiter.brevets,
+                  detail: 'Des élèves se déclarent prêts pour une épreuve',
+                  ouvrir: () => setActiveSection('academy', 'brevets') },
+                { cle: 'questions', label: 'Questions à relire', compte: aTraiter.questions,
+                  detail: 'Des questions de quiz attendent votre relecture',
+                  ouvrir: () => setActiveSection('academy', 'questions') },
+              ] : []),
+              { cle: 'messages', label: 'Messages non lus', compte: msgUnread,
+                detail: 'Des conversations avec vos licenciés',
+                ouvrir: () => setActiveSection('messages') },
+            ]} />
+          )}
           {activeSection === 'presents' && centreId && (
             <PresentsDuJour centreId={centreId} />
           )}
@@ -3711,7 +3821,7 @@ export function CentreDashboardPage() {
           {activeSection === 'equipe' && (
             <div>
               {/* Pas de seconde barre : « Encadrement du jour » et « Mon équipe »
-                  sont des onglets du groupe « Licenciés & équipe », juste au-dessus. */}
+                  sont des onglets de l'espace « Personnes », juste au-dessus. */}
               {equipeTab === 'encadrement' && centreId && <EncadrementSection centreId={centreId} vue="jour" />}
               {equipeTab === 'equipe' && centreId && <EquipeUnifiee centreId={centreId} />}
             </div>
@@ -3758,6 +3868,7 @@ export function CentreDashboardPage() {
                 ]}
                 active={academyTab}
                 onChange={setAcademyTab}
+                secondaire
               />
               {academyTab === 'quiz' && <AcademyScoresDZ centreId={centreId} />}
               {academyTab === 'pac' && <PacStaff centreId={centreId} />}
@@ -3781,6 +3892,7 @@ export function CentreDashboardPage() {
                 ]}
                 active={messagesTab}
                 onChange={setMessagesTab}
+                secondaire
               />
               {messagesTab === 'conversations' && <MessagesSection currentUserId={profile.id} />}
               {messagesTab === 'relances' && centreId && <RelancesSection centreId={centreId} />}

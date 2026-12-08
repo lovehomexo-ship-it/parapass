@@ -34,6 +34,7 @@ export const URL_VERS_SECTION: Record<string, string> = {
   securite: 'securite',
   regles: 'regles',
   rotations: 'rotations',
+  'a-traiter': 'atraiter',
 };
 
 /** clé interne → segment d'URL (dérivée, pour ne jamais désynchroniser) */
@@ -43,7 +44,7 @@ export const SECTION_VERS_URL: Record<string, string> = Object.fromEntries(
 
 /** Libellé affiché dans le fil d'Ariane et l'onglet du navigateur. */
 export const LIBELLE_SECTION: Record<string, string> = {
-  dashboard: 'Journée',
+  dashboard: 'Tableau de bord',
   licencies: 'Licenciés',
   presents: 'Présents du jour',
   demandes: 'Adhésions',
@@ -55,7 +56,7 @@ export const LIBELLE_SECTION: Record<string, string> = {
   tandem: 'Tandem',
   validations: 'Attestations',
   stats: 'Statistiques',
-  centre: 'Paramètres',
+  centre: 'Mon centre',
   modules: 'Modules',
   academy: 'Académie',
   finances: 'Finances',
@@ -64,7 +65,8 @@ export const LIBELLE_SECTION: Record<string, string> = {
   materiel: 'Matériel',
   securite: 'Sécurité',
   regles: 'Référentiel Feu Vert',
-  rotations: 'Rotations',
+  rotations: 'Avionnage',
+  atraiter: 'À traiter',
 };
 
 /** Sous-onglets adressables, par section. Le premier est celui par défaut. */
@@ -77,18 +79,15 @@ export const SOUS_ONGLETS: Record<string, readonly string[]> = {
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
-// REGROUPEMENTS DU MENU
+// LES ESPACES DU MENU
 //
-// Vingt et une entrées dans la barre latérale, dont six qui allaient deux par
-// deux : « Demandes d'adhésion » et « Attestation de carnet » sont deux
-// dossiers qu'un licencié soumet et que la DZ doit signer ; « Sécurité » et
-// « Référentiel Feu Vert » sont la veille et sa règle ; « Mes licenciés » et
-// « Mon équipe » sont les gens.
+// Seize entrées à plat dans la colonne de gauche : il fallait les lire toutes
+// pour en trouver une. Elles tiennent désormais en CINQ ESPACES, plus la liste
+// « À traiter » qui rassemble ce qui attend une décision.
 //
 // On ne DÉPLACE rien : chaque écran garde sa section, son URL, ses favoris.
-// C'est la navigation qui se resserre — une entrée de menu, une barre
-// d'onglets. « Activité des sauts » reste seule : elle ne se range sous
-// aucune des trois.
+// C'est la navigation qui se resserre — une entrée de menu par espace, une
+// barre d'onglets pour ses écrans.
 // ═══════════════════════════════════════════════════════════════════════════
 
 export interface OngletGroupe {
@@ -97,11 +96,14 @@ export interface OngletGroupe {
   /** Quand la section a elle-même des sous-onglets, on les remonte ICI plutôt
    *  que d'empiler deux barres — « Mon équipe » s'affichait deux fois. */
   readonly sousOnglet?: string;
+  /** Module à souscrire pour que l'onglet existe (clé du catalogue). */
+  readonly module?: string;
 }
 
 export interface GroupeNav {
-  /** Section ouverte au clic sur l'entrée de menu — la première du groupe. */
-  readonly cle: string;
+  /** Identifiant de l'espace — distinct des clés de section, pour qu'un ancien
+   *  `ordre_menu` (qui nommait des sections) ne le range pas par accident. */
+  readonly id: string;
   readonly label: string;
   readonly onglets: readonly OngletGroupe[];
 }
@@ -111,28 +113,38 @@ export function cleOnglet(o: { section: string; sousOnglet?: string }): string {
   return o.sousOnglet ? `${o.section}:${o.sousOnglet}` : o.section;
 }
 
-export const GROUPES_NAV: readonly GroupeNav[] = [
+export const ESPACES: readonly GroupeNav[] = [
   {
-    cle: 'demandes',
-    label: 'Demandes',
+    id: 'esp-traiter',
+    label: 'À traiter',
     onglets: [
+      { section: 'atraiter', label: "Vue d'ensemble" },
       { section: 'demandes', label: "Demandes d'adhésion" },
       { section: 'validations', label: 'Attestations de carnet' },
     ],
   },
   {
-    // Le référentiel d'abord : c'est la règle qu'on consulte, la veille n'est
-    // que le registre de ce qui a déjà eu lieu.
-    cle: 'regles',
-    label: 'Sécurité',
+    id: 'esp-jour',
+    label: "Aujourd'hui",
     onglets: [
-      { section: 'regles', label: 'Référentiel Feu Vert' },
-      { section: 'securite', label: 'Veille sécurité' },
+      { section: 'dashboard', label: 'Tableau de bord' },
+      { section: 'briefing', label: 'Briefing du jour' },
+      { section: 'journal', label: 'Journal de bord' },
+      { section: 'messages', label: 'Messages' },
     ],
   },
   {
-    cle: 'presents',
-    label: 'Licenciés & équipe',
+    id: 'esp-avionnage',
+    label: 'Avionnage',
+    onglets: [
+      { section: 'rotations', label: 'Avionnage', module: 'avionnage' },
+      { section: 'tandem', label: 'Tandem', module: 'tandem' },
+      { section: 'planning', label: 'Planning DZ' },
+    ],
+  },
+  {
+    id: 'esp-personnes',
+    label: 'Personnes',
     onglets: [
       // « Qui est là » vient EN PREMIER : c'est la question du matin, avant
       // la liste complète des licenciés.
@@ -140,21 +152,45 @@ export const GROUPES_NAV: readonly GroupeNav[] = [
       { section: 'licencies', label: 'Mes licenciés' },
       { section: 'equipe', label: 'Encadrement du jour', sousOnglet: 'encadrement' },
       { section: 'equipe', label: 'Mon équipe', sousOnglet: 'equipe' },
+      { section: 'academy', label: 'Academy', module: 'academy' },
+      { section: 'sauts', label: 'Activité des sauts' },
+    ],
+  },
+  {
+    id: 'esp-materiel',
+    label: 'Matériel & sécurité',
+    onglets: [
+      { section: 'materiel', label: 'Matériel' },
+      { section: 'pliage', label: 'Pliage', module: 'pliage' },
+      // Le référentiel avant la veille : c'est la règle qu'on consulte, la
+      // veille n'est que le registre de ce qui a déjà eu lieu.
+      { section: 'regles', label: 'Référentiel Feu Vert' },
+      { section: 'securite', label: 'Veille sécurité' },
+    ],
+  },
+  {
+    id: 'esp-gestion',
+    label: 'Gestion',
+    onglets: [
+      { section: 'centre', label: 'Mon centre' },
+      { section: 'stats', label: 'Statistiques' },
+      { section: 'modules', label: 'Modules' },
+      { section: 'finances', label: 'Finances', module: 'finances' },
     ],
   },
 ];
 
-/** Le groupe auquel appartient une section, s'il y en a un. */
-export function groupeDeSection(section: string): GroupeNav | undefined {
-  return GROUPES_NAV.find(g => g.onglets.some(o => o.section === section));
+/** L'espace auquel appartient une section. */
+export function espaceDeSection(section: string): GroupeNav | undefined {
+  return ESPACES.find(g => g.onglets.some(o => o.section === section));
 }
 
-/** Toutes les sections absorbées par un groupe — sauf la clé qui le représente. */
-export const SECTIONS_GROUPEES: ReadonlySet<string> = new Set(
-  GROUPES_NAV.flatMap(g => g.onglets.map(o => o.section)).filter(
-    s => !GROUPES_NAV.some(g => g.cle === s)
-  )
-);
+/** Les onglets d'un espace que l'abonnement du centre rend visibles. */
+export function ongletsVisibles(
+  espace: GroupeNav, modulesActifs: ReadonlySet<string>
+): readonly OngletGroupe[] {
+  return espace.onglets.filter(o => !o.module || modulesActifs.has(o.module));
+}
 
 export const SECTION_DEFAUT = 'dashboard';
 export const URL_DEFAUT = 'journee';
@@ -187,34 +223,16 @@ export function estIdentifiant(v: string | undefined): boolean {
 // ═══════════════════════════════════════════════════════════════════════════
 // ORDRE DU MENU
 //
-// Il suivait l'ordre d'écriture des écrans, pas un usage. On lui donne une
-// logique : LA JOURNÉE d'abord (préparer, voler, constater), puis LES GENS,
-// puis LA FORMATION, puis LES MODULES MÉTIER, puis LE MATÉRIEL ET LA SÉCURITÉ,
-// puis LES TRACES, et l'administration en dernier.
+// Par défaut : ce qui attend une décision, puis la journée, l'avion, les gens,
+// le matériel, et l'administration en dernier.
 //
-// Chaque centre peut ensuite la réécrire (`centres.ordre_menu`). Cet ordre
-// stocké est PARTIEL par nature : un module souscrit plus tard — l'avionnage,
-// le tandem — n'y figure pas et se range à sa place par défaut, sans que
-// personne ait rien à refaire. Un module résilié y reste sans effet, et
-// retrouve sa place si le centre y revient.
+// Chaque centre peut le réécrire (`centres.ordre_menu`). Un ordre enregistré
+// AVANT les espaces nommait des sections (« dashboard », « rotations »…) : ces
+// clés ne correspondent plus à rien et sont ignorées, le centre retrouve
+// l'ordre par défaut sans que personne ait rien à refaire.
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const ORDRE_MENU_DEFAUT: readonly string[] = [
-  // La journée
-  'dashboard', 'briefing', 'planning', 'rotations', 'sauts',
-  // Les gens
-  'presents', 'licencies', 'demandes',
-  // La formation
-  'academy',
-  // Les modules métier
-  'pliage', 'tandem', 'finances',
-  // Le matériel et la sécurité
-  'materiel', 'regles',
-  // Les traces
-  'journal', 'stats',
-  // L'administration
-  'messages', 'centre', 'modules',
-];
+export const ORDRE_MENU_DEFAUT: readonly string[] = ESPACES.map(e => e.id);
 
 /**
  * Range les entrées du menu selon l'ordre du centre, puis l'ordre par défaut.
