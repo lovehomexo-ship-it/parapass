@@ -42,9 +42,17 @@ export interface AcquittementJour {
   recharger: () => void;
 }
 
-/** Libellé imposé — « présents » nomme le périmètre, il ne se retire pas. */
+/** Libellé imposé — le périmètre reste nommé (« ceux venus aujourd'hui »). */
 export function libelleAck(a: Pick<AcquittementJour, 'acquittes' | 'presents'>): string {
-  return `Briefing acquitté par ${a.acquittes} des ${a.presents} présents`;
+  // UN SEUL CHIFFRE DE PRÉSENCE PAR ÉCRAN. Le bandeau annonce « 18 sur le
+  // terrain » ; ici le compte porte sur tous ceux venus dans la journée,
+  // repartis compris (20). Deux nombres pour « les présents » sur la même page :
+  // on ne savait plus lequel croire. Quand tout le monde a acquitté, on le dit
+  // sans chiffre ; sinon on ne donne que ce qui manque.
+  const manque = Math.max(0, a.presents - a.acquittes);
+  if (a.presents === 0) return 'Briefing publié, personne ne s’est encore présenté';
+  if (manque === 0) return 'Briefing acquitté par tous ceux venus aujourd’hui';
+  return `Briefing : ${manque} acquittement${manque > 1 ? 's' : ''} manquant${manque > 1 ? 's' : ''}`;
 }
 
 // Nommé useAcquittementJour et non useBriefingAck : ce dernier existe déjà

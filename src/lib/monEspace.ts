@@ -38,6 +38,8 @@ export interface MonEspace {
   /** Cadrage vertical de la photo, de 0 (haut) à 100 (bas). */
   cadrage: number;
   accent: AccentEspace;
+  /** Confort : l'air d'origine. Compact : moins d'espace entre les blocs. */
+  densite: 'confort' | 'compact';
   /** Mot d'accueil avant le prénom ; vide = pas de mot d'accueil. */
   salut: string;
   blocs: BlocsAccueil;
@@ -45,7 +47,7 @@ export interface MonEspace {
 
 export const ESPACE_DEFAUT: MonEspace = {
   photo: 'centre', photoUrl: null, voile: 78, cadrage: 50,
-  accent: 'orange', salut: 'Bonjour',
+  accent: 'orange', densite: 'confort', salut: 'Bonjour',
   blocs: { decision: true, tuiles: true, frise: true, terrain: true, meteo: true },
 };
 
@@ -80,6 +82,7 @@ export function lireEspace(brut: unknown): MonEspace {
     voile: borne(e.voile, 30, 95, ESPACE_DEFAUT.voile),
     cadrage: borne(e.cadrage, 0, 100, ESPACE_DEFAUT.cadrage),
     accent: typeof e.accent === 'string' && e.accent in ACCENTS ? e.accent as AccentEspace : 'orange',
+    densite: e.densite === 'compact' ? 'compact' : 'confort',
     salut: typeof e.salut === 'string' ? e.salut.slice(0, 30) : ESPACE_DEFAUT.salut,
     blocs: {
       decision: b.decision !== false, tuiles: b.tuiles !== false, frise: b.frise !== false,

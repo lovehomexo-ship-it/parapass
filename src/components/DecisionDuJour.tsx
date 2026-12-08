@@ -274,12 +274,21 @@ function DecisionInner({ centreId }: { centreId: string }) {
 
         {/* Prêts vs bloqués */}
         <div className="rounded-xl p-3" style={{ background: 'var(--c-hover)', border: '1px solid var(--c-border-s)' }}>
-          <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--c-text2)' }}>Présents prêts</div>
-          <div className="text-2xl font-extrabold mt-0.5" style={{ color: 'var(--c-text)' }}>
-            {readiness.prets}<span className="text-sm font-semibold" style={{ color: 'var(--c-muted)' }}> / {readiness.presents}</span>
+          {/* UN SEUL CHIFFRE DE PRÉSENCE SUR LA PAGE : celui du bandeau (« 17 sur
+              le terrain »). Cette tuile affichait « 20 / 20 » — tous les
+              dossiers de la journée, repartis compris — et l'œil lisait deux
+              comptes de présents qui ne tombaient pas d'accord. Elle répond
+              maintenant à sa vraie question : y a-t-il un dossier à regarder ? */}
+          <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--c-text2)' }}>Dossiers du jour</div>
+          <div className="text-base font-extrabold mt-0.5 flex items-center gap-1.5"
+            style={{ color: readiness.presents === 0 ? 'var(--c-muted)'
+                          : readiness.bloques > 0 ? SEVERITE_COULEUR.vigilance : SEVERITE_COULEUR.conforme }}>
+            {readiness.presents === 0 ? 'Personne pour l’instant'
+              : readiness.bloques > 0 ? `${readiness.bloques} à vérifier` : 'Tous prêts'}
           </div>
-          <div className="text-xs mt-0.5" style={{ color: readiness.bloques > 0 ? 'var(--sev-vigilance)' : 'var(--c-muted)' }}>
-            {readiness.bloques > 0 ? `${readiness.bloques} à vérifier` : 'aucun blocage détecté'}
+          <div className="text-xs mt-0.5" style={{ color: 'var(--c-muted)' }}>
+            {readiness.presents === 0 ? 'aucun dossier à examiner'
+              : readiness.bloques > 0 ? 'les autres sont prêts' : 'aucun blocage détecté'}
           </div>
         </div>
 

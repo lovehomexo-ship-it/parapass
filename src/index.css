@@ -224,6 +224,32 @@ button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active
   .parapass-centre { --nav-largeur: var(--nav-largeur-desktop, 220px); }
 }
 
+/* Sur téléphone, la barre du bas (quatre boutons) recouvre le pied de page :
+   on réserve sa hauteur pour que le dernier bouton d'un écran reste atteignable. */
+@media (max-width: 1023px) {
+  .parapass-centre-main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
+/* ── Densité « Compact » (Mon espace) ──────────────────────────────────────
+   Un réglage par personne : mêmes écrans, mêmes tailles de texte (le plancher
+   de 13 px ne bouge pas), mais moins d'air entre les blocs et dans les cartes.
+   Les cibles tactiles gardent leur hauteur : seul le remplissage se resserre. */
+.parapass-centre[data-densite='compact'] main .p-6 { padding: 1rem; }
+.parapass-centre[data-densite='compact'] main .p-5 { padding: 0.875rem; }
+.parapass-centre[data-densite='compact'] main .p-4 { padding: 0.75rem; }
+.parapass-centre[data-densite='compact'] main .px-6 { padding-left: 1rem; padding-right: 1rem; }
+.parapass-centre[data-densite='compact'] main .py-5 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.parapass-centre[data-densite='compact'] main .py-4 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.parapass-centre[data-densite='compact'] main .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+.parapass-centre[data-densite='compact'] main .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.875rem; }
+.parapass-centre[data-densite='compact'] main .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+.parapass-centre[data-densite='compact'] main .gap-6 { gap: 1rem; }
+.parapass-centre[data-densite='compact'] main .gap-4 { gap: 0.625rem; }
+.parapass-centre[data-densite='compact'] main .mb-6 { margin-bottom: 1rem; }
+.parapass-centre[data-densite='compact'] main .mb-5 { margin-bottom: 0.75rem; }
+.parapass-centre[data-densite='compact'] main .mb-4 { margin-bottom: 0.625rem; }
+.parapass-centre[data-densite='compact'] main .mt-8 { margin-top: 1.25rem; }
+
 /* ── Plancher de lecture de l'espace DZ : 13 px ────────────────────────────
    Un DT lit cet écran debout, en plein soleil, souvent à un bras de distance
    d'une tablette. 12 px (le `text-xs` de Tailwind) y est la taille d'une

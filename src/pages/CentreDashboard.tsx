@@ -2039,7 +2039,24 @@ function OrdreDuMenu({ centre, entrees, onSaved }: {
 
 // ─── MonCentreSection ──────────────────────────────────────────────────────────
 
-function MonCentreSection({ centre, onSaved }: { centre: Centre | null; onSaved: () => void }) {
+// QUATRE ONGLETS AU LIEU D'UNE LONGUE PAGE. Les huit blocs empilés faisaient
+// près de quatre hauteurs d'écran, et mêlaient l'officiel (cachet, abonnement)
+// au confort (ordre du menu). Rien n'est supprimé : chaque bloc a son onglet.
+type OngletCentre = 'identite' | 'documents' | 'abonnement' | 'menu';
+const ONGLETS_CENTRE: { key: OngletCentre; label: string }[] = [
+  { key: 'identite', label: 'Identité' },
+  { key: 'documents', label: 'Documents officiels' },
+  { key: 'abonnement', label: 'Abonnement et modules' },
+  { key: 'menu', label: 'Menu' },
+];
+
+function MonCentreSection({ centre, onSaved, menuSlot, onVoirModules }: {
+  centre: Centre | null; onSaved: () => void;
+  /** L'ordre du menu (et les réglages internes) : rendus dans l'onglet « Menu ». */
+  menuSlot?: React.ReactNode;
+  onVoirModules?: () => void;
+}) {
+  const [onglet, setOnglet] = useState<OngletCentre>('identite');
   const [form, setForm] = useState({
     nom: centre?.nom ?? '',
     ville: centre?.ville ?? '',
@@ -2231,8 +2248,10 @@ function MonCentreSection({ centre, onSaved }: { centre: Centre | null; onSaved:
   return (
     <div className="space-y-6 max-w-2xl">
       <h1 className="text-2xl font-bold text-gray-900">Mon centre</h1>
+      <SousOnglets tabs={ONGLETS_CENTRE} active={onglet} onChange={setOnglet} secondaire />
 
       {/* ── Identité visuelle ── */}
+      {onglet === 'identite' && (<>
       <div className="rounded-2xl overflow-hidden shadow-sm border border-gray-100" style={{ background: 'linear-gradient(135deg, #001A4D 0%, #0f1a30 100%)' }}>
         <div className="px-6 pt-5 pb-4 border-b border-white/10">
           <h2 className="text-base font-semibold" style={{ color: 'var(--c-text)' }}>Identité visuelle du centre</h2>
@@ -2367,7 +2386,10 @@ function MonCentreSection({ centre, onSaved }: { centre: Centre | null; onSaved:
         </div>
       </div>
 
+      </>)}
+
       {/* Cachet officiel */}
+      {onglet === 'documents' && (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
         <div>
           <h2 className="font-semibold text-gray-900">Cachet officiel</h2>
@@ -2462,7 +2484,9 @@ function MonCentreSection({ centre, onSaved }: { centre: Centre | null; onSaved:
           </div>
         </div>
       </div>
+      )}
 
+      {onglet === 'abonnement' && (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
         <h2 className="font-semibold text-gray-900 mb-3">Plan</h2>
         <div className="flex items-center gap-3">
@@ -2478,7 +2502,21 @@ function MonCentreSection({ centre, onSaved }: { centre: Centre | null; onSaved:
             Passer en Centre Agréé
           </button>
         )}
+        {onVoirModules && (
+          <div className="mt-5 pt-4 border-t border-gray-100">
+            <p className="text-sm text-gray-500 mb-3">
+              Avionnage, Pliage, Academy, Tandem, Finances : chaque module s'active à part.
+            </p>
+            <button onClick={onVoirModules}
+              className="px-5 py-2.5 bg-[#001A4D] text-white rounded-xl text-sm font-medium hover:bg-[#001A4D]/90 transition">
+              Voir les modules
+            </button>
+          </div>
+        )}
       </div>
+      )}
+
+      {onglet === 'menu' && menuSlot}
     </div>
   );
 }
@@ -3551,7 +3589,7 @@ export function CentreDashboardPage() {
   );
 
   return (
-    <div className="min-h-screen flex parapass-centre"
+    <div className="min-h-screen flex parapass-centre" data-densite={espace.densite}
       style={{ background: 'var(--c-bg)',
                // Lue par <main> ; neutralisée sous lg par la règle CSS.
                // On déclare la LARGEUR DE LA BARRE, pas la marge du contenu :
@@ -3597,21 +3635,59 @@ export function CentreDashboardPage() {
           </aside>
         </>
       )}
+
+      {/* ── Téléphone : quatre boutons sous le pouce ──────────────────────
+          Le menu était derrière trois traits, en haut à gauche — le coin le
+          plus loin du pouce. Les trois écrans qu'on ouvre dix fois par jour
+          sont ici ; « Plus » déroule le menu complet. Masquée dès qu'il y a
+          la colonne de gauche (lg). */}
+      <nav aria-label="Navigation principale" className="lg:hidden fixed bottom-0 left-0 right-0 z-30 flex"
+        style={{ background: 'var(--c-nav)', borderTop: '1px solid var(--c-border)',
+                 paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        {([
+          { cle: 'esp-jour', label: "Aujourd'hui", Icone: Home, aller: () => setActiveSection('dashboard'), badge: 0 },
+          avionnageDisponible
+            ? { cle: 'esp-avionnage', label: 'Avionnage', Icone: Plane, aller: () => setActiveSection('rotations'), badge: 0 }
+            : { cle: 'esp-personnes', label: 'Personnes', Icone: Users, aller: () => setActiveSection('presents'), badge: 0 },
+          { cle: 'esp-traiter', label: 'À traiter', Icone: ClipboardList, aller: () => setActiveSection('atraiter'), badge: totalATraiter },
+        ]).map(b => {
+          const actif = !sidebarOpen && espaceActif?.id === b.cle;
+          return (
+            <button key={b.cle} type="button" onClick={b.aller} aria-current={actif ? 'page' : undefined}
+              className="flex-1 flex flex-col items-center justify-center gap-0.5 relative"
+              style={{ minHeight: 56, fontSize: 13, fontWeight: actif ? 700 : 500,
+                       color: actif ? couleurAccent : 'var(--c-muted)' }}>
+              <span className="relative">
+                <b.Icone className="w-5 h-5" aria-hidden />
+                {b.badge > 0 && (
+                  <span className="absolute -top-2 -right-4 min-w-[20px] h-[20px] px-1 bg-red-500 text-white font-bold rounded-full flex items-center justify-center"
+                    style={{ fontSize: 13 }}>{b.badge}</span>
+                )}
+              </span>
+              {b.label}
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => setSidebarOpen(true)} aria-expanded={sidebarOpen}
+          className="flex-1 flex flex-col items-center justify-center gap-0.5"
+          style={{ minHeight: 56, fontSize: 13, fontWeight: sidebarOpen ? 700 : 500,
+                   color: sidebarOpen ? couleurAccent : 'var(--c-muted)' }}>
+          <Menu className="w-5 h-5" aria-hidden />
+          Plus
+        </button>
+      </nav>
       </>
       )}
 
       {/* Main content — sans marge de barre latérale en mode kiosque */}
       {/* La marge suit la barre : une classe Tailwind figée à 220 px laissait
           un trou de 160 px une fois le menu réduit. */}
-      <main className="flex-1 min-w-0 min-h-screen"
+      <main className={`flex-1 min-w-0 min-h-screen ${modeKiosque ? '' : 'parapass-centre-main'}`}
         style={modeKiosque ? undefined : { marginLeft: 'var(--nav-largeur, 0px)', transition: 'margin-left .18s' }}>
         {/* Top bar (mobile) */}
         <div className={`${modeKiosque ? 'hidden' : 'lg:hidden'} flex items-center justify-between px-4 py-3 sticky top-0 z-20`} style={{ background: 'var(--c-nav)', borderBottom: '1px solid var(--c-border)' }}>
-          <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-xl" style={{ color: 'var(--c-muted)' }}>
-            <Menu className="w-5 h-5" />
-          </button>
-          {/* Nom du centre affiché dans le bandeau Centre DZ juste en dessous (dédup) */}
-          <span className="flex-1" />
+          {/* Le menu est passé en bas, sous le pouce (bouton « Plus »). */}
+          <span className="flex-1 min-w-0 truncate font-bold" style={{ color: 'var(--c-text)', fontSize: 14 }}>{centre.nom}</span>
           <div className="flex items-center gap-2">
             <button onClick={toggleTheme} className="p-2 rounded-xl transition" style={{ color: 'var(--c-muted)' }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = 'var(--c-text)'; }}
@@ -3635,7 +3711,7 @@ export function CentreDashboardPage() {
             1 280 px au plus, centré dans l'espace laissé par le menu. Les
             formulaires gardent une largeur de lecture À L'INTÉRIEUR de ce cadre.
             Le mode kiosque (écran de hangar) garde toute la largeur. */}
-        <div className={`p-6 w-full ${modeKiosque ? '' : 'mx-auto max-w-[1328px]'}`}>
+        <div className={`p-4 sm:p-6 w-full ${modeKiosque ? '' : 'mx-auto max-w-[1328px]'}`}>
           {/* Fil d'Ariane — situe l'écran et ramène à la Journée en un clic.
               Masqué en mode kiosque (écran de hangar, sans navigation). */}
           {!modeKiosque && (
@@ -3836,17 +3912,18 @@ export function CentreDashboardPage() {
             </div>
           )}
           {activeSection === 'centre' && (
-            <div className="space-y-6">
-              <MonCentreSection centre={centre} onSaved={fetchCentreData} />
-              {/* L'ordre du menu se règle ICI, avec le reste de l'identité du
-                  centre — pas dans un écran à part que personne ne trouve. */}
-              <OrdreDuMenu centre={centre} entrees={navItems} onSaved={fetchCentreData} />
-              {/* Même garde que la zone de test : compte interne ParaPass et
-                  administrateur du centre. Un vrai club ne voit pas ce réglage. */}
-              {centreId && profile?.role === 'admin_centre' && profile?.compte_interne && (
-                <DemoQuotidienne centreId={centreId} centreNom={centre?.nom} onDone={fetchCentreData} />
-              )}
-            </div>
+            <MonCentreSection centre={centre} onSaved={fetchCentreData}
+              onVoirModules={() => setActiveSection('modules')}
+              menuSlot={
+                <div className="space-y-6">
+                  <OrdreDuMenu centre={centre} entrees={navItems} onSaved={fetchCentreData} />
+                  {/* Même garde que la zone de test : compte interne ParaPass et
+                      administrateur du centre. Un vrai club ne voit pas ce réglage. */}
+                  {centreId && profile?.role === 'admin_centre' && profile?.compte_interne && (
+                    <DemoQuotidienne centreId={centreId} centreNom={centre?.nom} onDone={fetchCentreData} />
+                  )}
+                </div>
+              } />
           )}
           {activeSection === 'pliage' && centreId && activeModules.has('pliage') && (
             <GestionPliage centreId={centreId} />

@@ -210,6 +210,23 @@ export function MonEspaceSection({ espace, local, enregistrer, userId, centreId,
           </div>
           <p className="text-xs mt-2" style={{ color: 'var(--c-muted)' }}>Elle marque l’entrée active de votre menu.</p>
         </div>
+        <div>
+          <h2 className="text-[15px] font-semibold mb-2" style={{ color: 'var(--c-text)' }}>Densité</h2>
+          <div role="radiogroup" aria-label="Densité" className="flex gap-2 flex-wrap">
+            {([['confort', 'Confort'], ['compact', 'Compact']] as const).map(([cle, libelle]) => (
+              <button key={cle} type="button" role="radio" aria-checked={brouillon.densite === cle}
+                onClick={() => change({ densite: cle })}
+                className="px-4 rounded-xl text-[13px] font-semibold"
+                style={{ minHeight: 40, background: 'var(--c-surface)', color: 'var(--c-text)',
+                         border: `1px solid ${brouillon.densite === cle ? accent : 'var(--c-border)'}` }}>
+                {libelle}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs mt-2" style={{ color: 'var(--c-muted)' }}>
+            Compact resserre les blocs pour en voir plus à l’écran. La taille du texte ne change pas.
+          </p>
+        </div>
         <label className="block text-[13px] font-semibold" style={{ color: 'var(--c-text)', maxWidth: 320 }}>
           Mot d’accueil
           <input type="text" value={brouillon.salut} maxLength={30} placeholder="Bonjour"

@@ -10,10 +10,10 @@ import { action, enTeteSection, SEVERITE_COULEUR } from '../../lib/jetons';
 import { brevetPrincipal } from '../../lib/brevets';
 import { suivreCarburant, type CarburantRotation } from '../../lib/masseCentrage';
 import { libelleEquipement } from '../../lib/presence';
-import { siegesOccupes, messageErreur, type Discipline, type VerdictDT48 } from '../../lib/avionnage';
+import { siegesOccupes, messageErreur, phaseRotation, type Discipline, type VerdictDT48 } from '../../lib/avionnage';
 import { FileAvionnageDZ } from './FileAvionnageDZ';
 import { TandemsDuJour } from './TandemsDuJour';
-import { FriseRotations } from './FriseRotations';
+import { FriseRotations, PastillePhase } from './FriseRotations';
 import { FlotteAeronefs, type Aeronef } from './Rotations';
 import { RechercheLicencie } from './RechercheLicencie';
 import { ReglagesAvionnage } from './ReglagesAvionnage';
@@ -73,6 +73,26 @@ function AvionnageInner({ centreId }: { centreId: string }) {
   /** Le référentiel des disciplines du centre. Lu, jamais écrit en dur. */
   const [disciplines, setDisciplines] = useState<Discipline[]>([]);
   const [reglagesOuverts, setReglagesOuverts] = useState(false);
+  // UNE PLANCHE OUVERTE À LA FOIS. Six planches dépliées l'une sous l'autre,
+  // c'était seize hauteurs d'écran sur téléphone, et la planche clôturée du
+  // matin prenait autant de place que celle qui embarque. La journée tient
+  // désormais en une liste courte ; on n'ouvre que la planche qu'on travaille.
+  // `null` = l'écran choisit (la prochaine à partir). Le choix « tout déplier »
+  // reste possible et se retient sur le poste.
+  const [plancheChoisie, setPlancheChoisie] = useState<string | null>(null);
+  const [toutDeplie, setToutDeplie] = useState(() => {
+    try { return localStorage.getItem('parapass.avionnage.toutDeplie') === '1'; } catch { return false; }
+  });
+  const ouvrirLaDerniere = useRef(false);
+  useEffect(() => {
+    if (!ouvrirLaDerniere.current || rotations.length === 0) return;
+    ouvrirLaDerniere.current = false;
+    setPlancheChoisie(rotations[rotations.length - 1].id);
+  }, [rotations]);
+  const basculerToutDeplie = () => setToutDeplie(v => {
+    try { localStorage.setItem('parapass.avionnage.toutDeplie', v ? '0' : '1'); } catch { /* mode privé */ }
+    return !v;
+  });
   /** Coordonnées du centre — sans elles, pas d'heure de coucher, et on le tait. */
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [dt48, setDt48] = useState<Map<string, VerdictDT48>>(new Map());
@@ -97,6 +117,8 @@ function AvionnageInner({ centreId }: { centreId: string }) {
       return messageErreur(error);
     }
     await Promise.all([charger(), rechargerFile.current?.()]);
+    // On montre la planche où la personne vient d'être placée.
+    setPlancheChoisie(rotationId);
     return null;
   // charger est défini plus bas ; la référence est stable (useCallback).
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -474,6 +496,8 @@ function AvionnageInner({ centreId }: { centreId: string }) {
       });
       setErreur(messageErreur(error)); return;
     }
+    // La planche qu'on vient de créer est celle qu'on veut remplir : elle s'ouvre.
+    ouvrirLaDerniere.current = true;
     charger();
   };
 
@@ -749,6 +773,14 @@ function AvionnageInner({ centreId }: { centreId: string }) {
 
   const ouvertes = rotations.filter(r => r.statut !== 'terminee' && r.statut !== 'annulee' && !r.cloturee_le);
   const enVol = rotations.filter(r => r.heure_decollage && !r.cloturee_le).length;
+  // La planche ouverte : celle qu'on a touchée si elle existe encore, sinon la
+  // prochaine à partir (pas encore décollée), sinon la dernière encore
+  // ouverte, sinon la dernière de la journée.
+  const plancheOuverte = rotations.find(r => r.id === plancheChoisie)
+    ?? ouvertes.find(r => !r.heure_decollage)
+    ?? ouvertes[ouvertes.length - 1]
+    ?? rotations[rotations.length - 1];
+  const planchesAffichees = toutDeplie ? rotations : plancheOuverte ? [plancheOuverte] : [];
 
   return (
     <div className="space-y-4">
@@ -866,11 +898,56 @@ function AvionnageInner({ centreId }: { centreId: string }) {
                 ? 'Enregistrez un aéronef pour créer la première planche.'
                 : 'Aucune planche. Créez la première : elle naît avec son call.'}
             </p>
-          ) : rotations.map(r => {
+          ) : (
+            <div className="rounded-xl overflow-hidden"
+              style={{ background: 'var(--c-card)', border: '1px solid var(--c-border)' }}>
+              <div className="flex items-center justify-between gap-2 px-3 py-2"
+                style={{ borderBottom: '1px solid var(--c-border)' }}>
+                <span className="text-sm font-bold" style={{ color: 'var(--c-text)' }}>Planches du jour</span>
+                {rotations.length > 1 && (
+                  <button type="button" onClick={basculerToutDeplie} aria-pressed={toutDeplie}
+                    className="text-xs underline" style={{ color: 'var(--c-muted)', minHeight: 32 }}>
+                    {toutDeplie ? 'Une planche à la fois' : 'Tout déplier'}
+                  </button>
+                )}
+              </div>
+              <ul>
+                {rotations.map(r => {
+                  const av = aeronefs.find(a => a.id === r.aeronef_id);
+                  const prises = siegesOccupes(places.filter(p => p.rotation_id === r.id));
+                  const actif = !toutDeplie && plancheOuverte?.id === r.id;
+                  const heure = (r.heure_prevue ?? '').slice(0, 5);
+                  return (
+                    <li key={r.id}>
+                      <button type="button" aria-current={actif ? 'true' : undefined}
+                        onClick={() => {
+                          setPlancheChoisie(r.id);
+                          if (toutDeplie) document.getElementById(`planche-${r.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        className="w-full flex items-center gap-2 px-3 text-left"
+                        style={{ minHeight: 44, borderTop: '1px solid var(--c-border)',
+                                 background: actif ? 'color-mix(in srgb, #F97316 12%, transparent)' : 'transparent',
+                                 boxShadow: actif ? 'inset 3px 0 0 #F97316' : 'none' }}>
+                        <span className="font-bold tabular-nums" style={{ width: 30, color: 'var(--c-text)', fontSize: 14 }}>R{r.numero}</span>
+                        <PastillePhase phase={phaseRotation(r)} />
+                        <span className="flex-1 min-w-0 truncate text-xs" style={{ color: 'var(--c-muted)' }}>
+                          {heure}{av ? ` · ${av.immatriculation}` : ''}
+                        </span>
+                        <span className="tabular-nums text-xs font-semibold" style={{ color: 'var(--c-text2)' }}>
+                          {av ? `${prises}/${av.places}` : prises}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          {planchesAffichees.map(r => {
             const pl = places.filter(p => p.rotation_id === r.id)
               .sort((a, b) => (a.rang_sortie ?? 99) - (b.rang_sortie ?? 99));
             return (
-              <div key={r.id} className="space-y-2">
+              <div key={r.id} id={`planche-${r.id}`} className="space-y-2" style={{ scrollMarginTop: 72 }}>
                 <PlancheAvionnage rotation={r} places={pl} maintenant={maintenant}
                   onGrouper={grouper} onDegrouper={degrouper} onDefinirMasse={definirMasse}
                   onDefinirAltitude={definirAltitude}
