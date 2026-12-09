@@ -8,7 +8,10 @@
    page est affichée, on passe à `clip` : même protection contre le défilement
    horizontal, sans créer de conteneur.
    ═══════════════════════════════════════════════════════════════════════════ */
-html.lpv-actif, html.lpv-actif body { overflow-x: clip; }
+html.lpv-actif, html.lpv-actif body { overflow-x: visible; }
+/* (`clip` aurait suffi, mais les iPhone d'avant iOS 16 ne le connaissent pas :
+   la règle était ignorée et la scène défilait au lieu de rester à l'écran.
+   Rien ne déborde en largeur dans cette page, `visible` est donc sans risque.) */
 .lpv { min-height:100vh; }
 .lpv .barre .droite { display:flex; align-items:center; gap:10px; }
 .lpv .barre a.lien { background:transparent; color:#fff; padding:10px 8px; font-weight:600; }
@@ -164,3 +167,5 @@ html.lpv-actif, html.lpv-actif body { overflow-x: clip; }
 @media (min-width:901px) and (min-aspect-ratio: 3/2) { .lpv .carte.ouverture { width:min(600px, 44vw); } }
 .lpv .barre a { white-space:nowrap; }
 @media (max-width:480px) { .lpv .barre a { font-size:13px; padding:9px 14px; } .lpv .barre a.lien { padding:9px 4px; } .lpv .barre .droite { gap:6px; } }
+/* Sur téléphone : moins de distance à parcourir au pouce pour voir tout le film. */
+@media (max-width:900px) { .lpv .chute { height:600vh; } }

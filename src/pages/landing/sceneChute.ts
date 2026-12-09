@@ -27,15 +27,19 @@ export function demarrerScene(racine: HTMLElement): () => void {
   //    A : la sortie d'avion. C : les figures, dans la continuité. B : le posé, téléphone tendu.
   //    Les images ne partent pas toutes en même temps : la sortie d'avion d'abord (c'est
   //    elle qu'on voit en arrivant), puis les figures, puis le posé, six à la fois.
+  //    SUR TÉLÉPHONE, UN FILM PLUS LÉGER. 169 images de 1280 × 720 pèsent plus de
+  //    600 Mo une fois décodées : un iPhone vide alors l'onglet ou laisse le canevas
+  //    noir. Là, une image sur deux en 768 × 432 (2 Mo à télécharger au lieu de 7).
+  const leger = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
   interface Film { im: HTMLImageElement[]; src: string[]; de: number; a: number }
   const film3 = (dossier: string, nb: number, de: number, a: number): Film => ({
     im: Array.from({ length: nb }, () => new Image()),
-    src: Array.from({ length: nb }, (_, i) => `/landing/${dossier}/${String(i).padStart(3, '0')}.webp`),
+    src: Array.from({ length: nb }, (_, i) => `/landing/${leger ? 'm/' : ''}${dossier}/${String(i).padStart(3, '0')}.webp`),
     de, a,
   });
-  const A = film3('f', 60, 0.00, 0.20);
-  const C = film3('c', 48, 0.20, 0.595);   // les figures : loop avant puis vrille
-  const B = film3('p', 61, 0.645, 0.86);
+  const A = film3('f', leger ? 31 : 60, 0.00, 0.20);
+  const C = film3('c', leger ? 25 : 48, 0.20, 0.595);   // les figures : loop avant puis vrille
+  const B = film3('p', leger ? 31 : 61, 0.645, 0.86);
   const file: [HTMLImageElement, string][] = [A, C, B].flatMap(f => f.im.map((im, i) => [im, f.src[i]] as [HTMLImageElement, string]));
   let arrete = false;
   const suivante = () => {
@@ -46,6 +50,7 @@ export function demarrerScene(racine: HTMLElement): () => void {
   };
   const BASCULE = 0.625;                       // passage du ciel au sol, dans un voile de nuage
   const ecran = $('ecran') as unknown as HTMLCanvasElement, ctx = ecran.getContext('2d');
+  if (leger) { ecran.width = 768; ecran.height = 432; }
   let affichee: HTMLImageElement | null = null, posA = 0, posB = 0, posC = 0;
   function peindre(film: Film, n: number) {
     let k = n; while (k > 0 && !(film.im[k].complete && film.im[k].naturalWidth)) k--;
@@ -57,17 +62,24 @@ export function demarrerScene(racine: HTMLElement): () => void {
   for (let i = 0; i < 6; i++) suivante();
 
   const cartes = [...racine.querySelectorAll<HTMLElement>('.carte')].map(e => ({ e, de: Number(e.dataset.de), a: Number(e.dataset.a), g: e.classList.contains('g') }));
-  const chute = $('chute'), film = $('film'), cadre = $('cadre');
+  const chute = $('chute'), film = $('film'), cadre = $('cadre'), scene = $('scene');
   let progres = 0;
   function lire() {
     const r = chute.getBoundingClientRect();
-    progres = borne(-r.top / (r.height - innerHeight), 0, 1);
+    // La hauteur de la SCÈNE, pas celle de la fenêtre : sur téléphone, la barre
+    // d'adresse qui se replie change `innerHeight` et faisait sauter l'image.
+    progres = borne(-r.top / Math.max(1, r.height - scene.clientHeight), 0, 1);
   }
 
-  let rafId = 0;
+  let rafId = 0, dernier = 0;
   function image(temps: number) {
     const large = !etroit.matches;
-    const amorti = calme ? 1 : 0.18;
+    // L'amorti se compte en TEMPS, pas en images : à 0,18 par image, un
+    // téléphone qui n'affiche que 10 images par seconde mettait plusieurs
+    // secondes à rattraper le doigt. Là, le film rejoint sa cible en un quart
+    // de seconde environ, quelle que soit la cadence de l'appareil.
+    const dt = Math.min(250, dernier ? temps - dernier : 16); dernier = temps;
+    const amorti = calme ? 1 : 1 - Math.exp(-dt / 85);
     posA += (borne((progres - A.de) / (A.a - A.de), 0, 1) * (A.im.length - 1) - posA) * amorti;
     posC += (borne((progres - C.de) / (C.a - C.de), 0, 1) * (C.im.length - 1) - posC) * amorti;
     posB += (borne((progres - B.de) / (B.a - B.de), 0, 1) * (B.im.length - 1) - posB) * amorti;
