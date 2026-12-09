@@ -35,6 +35,7 @@ beforeAll(() => {
 const renders = (node: ReactElement) => () => renderToStaticMarkup(<MemoryRouter>{node}</MemoryRouter>);
 
 import { LandingPage } from './Landing';
+import { LandingChutePage } from './LandingChute';
 import { LoginPage } from './Login';
 import { RegisterPage } from './Register';
 import { InscriptionCentrePage } from './InscriptionCentre';
@@ -47,7 +48,8 @@ import { TandemPublicPage } from './TandemPublicPage';
 // Chaque page publique (accessible sans authentification) doit se RENDRE sans
 // planter. Ajouter ici toute nouvelle page publique.
 const PAGES: [string, ReactElement][] = [
-  ['LandingPage (accueil)', <LandingPage />],
+  ['LandingChutePage (accueil)', <LandingChutePage />],
+  ['LandingPage (ancienne page d’accueil, conservée)', <LandingPage />],
   ['LoginPage', <LoginPage />],
   ['RegisterPage', <RegisterPage />],
   ['InscriptionCentrePage', <InscriptionCentrePage />],

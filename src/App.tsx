@@ -9,7 +9,7 @@ import { AlertesProvider } from './lib/AlertesContext';
 import { GlobalDemoProvider, DemoToastProvider } from './lib/DemoContext';
 import { ThemeProvider } from './lib/ThemeContext';
 import { CompleteProfileModal, isProfileIncomplete } from './components/CompleteProfileModal';
-import { LandingPage } from './pages/Landing';
+import { LandingChutePage } from './pages/LandingChute';
 import { LoginPage } from './pages/Login';
 import { RegisterPage } from './pages/Register';
 import { DashboardPage } from './pages/Dashboard';
@@ -175,7 +175,7 @@ function App() {
                   (et logge l'erreur) au lieu d'emporter toute l'application */}
               <ErrorBoundary>
               <Routes>
-                <Route path="/" element={<LandingPage />} />
+                <Route path="/" element={<LandingChutePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/dashboard" element={<ProtectedRoute roles={['parachutiste', 'moniteur', 'moniteur_delegue']}><DashboardPage /></ProtectedRoute>} />
