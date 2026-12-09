@@ -89,7 +89,11 @@ export function demarrerScene(racine: HTMLElement): () => void {
     // Le cadre couvre toute la zone en gardant les proportions du film (16:9).
     const W = film.clientWidth, H = film.clientHeight;
     const cw = Math.max(W, H * 16 / 9), ch = cw * 9 / 16;
-    const visee = sol && !large ? 0.64 : 0.5;            // sur téléphone, on vise le téléphone tendu
+    // Sur écran étroit, on ne voit qu'une tranche de l'image : on la cale sur le
+    // parachutiste (repéré dans le film), puis, au sol, entre son visage et le
+    // téléphone qu'il tend.
+    const leve = lisse(borne((posB / (B.im.length - 1) - 0.55) / 0.3, 0, 1));
+    const visee = large ? 0.5 : sol ? 0.5 + leve * 0.04 : progres < C.de ? 0.47 + 0.03 * (posA / (A.im.length - 1)) : 0.48;
     const gauche = borne(W / 2 - cw * visee, W - cw, 0);
     cadre.style.width = cw + 'px'; cadre.style.height = ch + 'px';
     $('tel').style.setProperty('--u', (cw * 0.1343 / 100).toFixed(3) + 'px');
@@ -101,12 +105,12 @@ export function demarrerScene(racine: HTMLElement): () => void {
       const vue = lisse(borne((progres - A.a * 0.8) / 0.09, 0, 1));
       const lent = borne((progres - A.a) / (C.a - A.a), 0, 1);
       cadre.style.transformOrigin = '50% 50%';
-      cadre.style.transform = `translate3d(${(large ? vue * 13 : 0).toFixed(2)}%, ${(souffle - lent * 2).toFixed(2)}%, 0) scale(${(1.04 + vue * (large ? 0.2 : 0.08) + lent * (large ? 0.22 : 0.3)).toFixed(4)})`;
+      cadre.style.transform = `translate3d(${(large ? vue * 13 : 0).toFixed(2)}%, ${(souffle - lent * 2).toFixed(2)}%, 0) scale(${(large ? 1.04 + vue * 0.2 + lent * 0.22 : 1.02 + lent * 0.06).toFixed(4)})`;
     } else {
       // Au sol : une fois le téléphone tendu, on s'en approche.
       const pres = lisse(borne((progres - B.a) / (1 - B.a), 0, 1));
       cadre.style.transformOrigin = '67% 46%';
-      cadre.style.transform = `translate3d(${(large ? pres * 4 : 0).toFixed(2)}%, 0, 0) scale(${(1.02 + pres * (large ? 0.5 : 0.35)).toFixed(4)})`;
+      cadre.style.transform = `translate3d(${(large ? pres * 4 : 0).toFixed(2)}%, 0, 0) scale(${(1.02 + pres * (large ? 0.5 : 0.08)).toFixed(4)})`;
     }
     // Le passeport ne s'affiche que sur la dernière image, là où l'écran a été repéré.
     $('tel').style.opacity = sol ? lisse(borne((posB - (B.im.length - 2.2)) / 1.2, 0, 1)).toFixed(3) : '0';
@@ -135,6 +139,8 @@ export function demarrerScene(racine: HTMLElement): () => void {
               : entre(progres, BASCULE, B.de + 0.03, 250, 0);
     $('metres').textContent = (Math.round(alt / 10) * 10).toLocaleString('fr-FR') + ' m';
     $('phase').textContent = progres < 0.10 ? "Sortie d'avion" : progres < 0.585 ? 'Chute libre' : alt > 0 ? 'Sous voile' : 'Posé';
+    // Sur écran étroit, l'altimètre s'efface quand le téléphone se lève : il passerait dessus.
+    (racine.querySelector('.alti') as HTMLElement).style.opacity = large ? '' : (1 - leve).toFixed(2);
     $('jauge').style.height = ((1 - alt / 4000) * 100).toFixed(1) + '%';
     rafId = requestAnimationFrame(image);
   }

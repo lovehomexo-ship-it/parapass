@@ -148,17 +148,21 @@ html.lpv-actif, html.lpv-actif body { overflow-x: visible; }
 .lpv .liste { columns:1; } }
 .lpv .pied { padding:36px clamp(16px,4vw,48px); font-size:13px; color:rgba(255,255,255,.7); background:#07142B; text-align:center; }
 @media (max-width:900px), (max-aspect-ratio: 3/2) {
-  .lpv .photo { bottom:auto; height:64svh; }
+  /* Pas trop haute : plus la zone est haute, plus l'image est rognée sur les côtés. */
+  .lpv { --hp:min(58svh, 112vw); }
+  .lpv .photo { bottom:auto; height:var(--hp); overflow:hidden; }
 .lpv .barre img { height:38px; }
-.lpv .carte, .lpv .carte.g, .lpv .carte.d { left:16px; right:16px; width:auto; top:auto; bottom:5vh; transform:none; }
+/* Le texte se cale juste sous l'image, pas tout en bas : sinon un grand vide les sépare. */
+.lpv .carte, .lpv .carte.g, .lpv .carte.d { left:16px; right:16px; width:auto; top:calc(var(--hp) - 4px); bottom:auto; transform:none; }
+@media (min-width:600px) { .lpv .carte, .lpv .carte.g, .lpv .carte.d { left:40px; right:40px; max-width:640px; } }
 .lpv .carte h2 { font-size:28px; }
 .lpv .carte ul { display:none; }
 .lpv .ombre.g, .lpv .ombre.d { display:none; }
-.lpv .ombre.b { display:block; opacity:1; background:linear-gradient(0deg, #0B1D3A 0%, #0B1D3A 37%, rgba(11,29,58,.75) 46%, rgba(11,29,58,0) 60%); }
+.lpv .ombre.b { display:block; opacity:1; inset:0 0 auto 0; height:calc(var(--hp) + 2px); background:linear-gradient(0deg, #0B1D3A 0%, rgba(11,29,58,.7) 9%, rgba(11,29,58,0) 26%); }
 .lpv .scene { background:#0B1D3A; }
-.lpv .brume { bottom:36%; }
-.lpv .alti { top:34%; }
-.lpv .alti .rail { height:24vh; }
+.lpv .brume { bottom:auto; height:var(--hp); }
+.lpv .alti { top:calc(var(--hp) * .56); }
+.lpv .alti .rail { height:calc(var(--hp) * .36); }
   }
 @media (prefers-reduced-motion: reduce) {
   html.lpv-actif { scroll-behavior:auto; }
@@ -169,3 +173,11 @@ html.lpv-actif, html.lpv-actif body { overflow-x: visible; }
 @media (max-width:480px) { .lpv .barre a { font-size:13px; padding:9px 14px; } .lpv .barre a.lien { padding:9px 4px; } .lpv .barre .droite { gap:6px; } }
 /* Sur téléphone : moins de distance à parcourir au pouce pour voir tout le film. */
 @media (max-width:900px) { .lpv .chute { height:600vh; } }
+/* Tablettes : l'image peut prendre plus de hauteur sans être trop rognée. */
+@media (min-width:600px) and (max-width:900px), (min-width:600px) and (max-aspect-ratio: 3/2) { .lpv { --hp:min(66svh, 112vw); } }
+/* Petits téléphones : image moins haute et texte plus serré, pour que les boutons restent à l'écran. */
+@media (max-width:599px) and (max-height:700px) {
+  .lpv { --hp:min(50svh, 112vw); }
+  .lpv .carte h1 { font-size:30px; } .lpv .carte h2 { font-size:24px; } .lpv .carte p { font-size:15px; }
+}
+@media (max-width:599px) { .lpv .carte .cta { display:flex; gap:8px; flex-wrap:nowrap; margin-top:16px; } .lpv .carte .cta a { padding:12px 14px; font-size:14px; white-space:nowrap; margin:0; } }
