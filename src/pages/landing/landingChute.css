@@ -181,3 +181,15 @@ html.lpv-actif, html.lpv-actif body { overflow-x: visible; }
   .lpv .carte h1 { font-size:30px; } .lpv .carte h2 { font-size:24px; } .lpv .carte p { font-size:15px; }
 }
 @media (max-width:599px) { .lpv .carte .cta { display:flex; gap:8px; flex-wrap:nowrap; margin-top:16px; } .lpv .carte .cta a { padding:12px 14px; font-size:14px; white-space:nowrap; margin:0; } }
+/* ── L'écran de l'application à côté de chaque fonction ── */
+.lpv .carte.avecapp { width:min(730px, 56vw); display:grid; grid-template-columns:1fr clamp(180px, 16.5vw, 250px); gap:clamp(18px, 2.2vw, 34px); align-items:center; }
+.lpv .carte .app { margin:0; aspect-ratio:520/947; border-radius:26px; overflow:hidden; background:#0B1D3A;
+                   border:5px solid #081226; outline:1px solid rgba(255,255,255,.28); box-shadow:0 26px 60px rgba(0,0,0,.55); }
+.lpv .carte .app img { width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; }
+@media (max-width:900px), (max-aspect-ratio: 3/2) {
+  /* Écran étroit : l'aperçu remplit ce qui reste sous le texte, jusqu'au bas de l'écran. */
+  .lpv .carte.avecapp { display:flex; flex-direction:column; width:auto; height:calc(100svh - var(--hp) + 4px); }
+  .lpv .carte .app { flex:1; min-height:0; width:100%; max-width:440px; margin-top:14px; aspect-ratio:auto;
+                     border-radius:18px 18px 0 0; border-width:4px 4px 0; }
+  .lpv .carte .app img { object-position:50% var(--y, 0%); }
+}
