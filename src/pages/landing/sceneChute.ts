@@ -105,7 +105,7 @@ export function demarrerScene(racine: HTMLElement): () => void {
       const vue = lisse(borne((progres - A.a * 0.8) / 0.09, 0, 1));
       const lent = borne((progres - A.a) / (C.a - A.a), 0, 1);
       cadre.style.transformOrigin = '50% 50%';
-      cadre.style.transform = `translate3d(${(large ? vue * 17 : 0).toFixed(2)}%, ${(souffle - lent * 2).toFixed(2)}%, 0) scale(${(large ? 1.04 + vue * 0.2 + lent * 0.22 : 1.02 + lent * 0.06).toFixed(4)})`;
+      cadre.style.transform = `translate3d(${(large ? vue * 13 : 0).toFixed(2)}%, ${(souffle - lent * 2).toFixed(2)}%, 0) scale(${(large ? 1.04 + vue * 0.2 + lent * 0.22 : 1.02 + lent * 0.06).toFixed(4)})`;
     } else {
       // Au sol : une fois le téléphone tendu, on s'en approche.
       const pres = lisse(borne((progres - B.a) / (1 - B.a), 0, 1));
