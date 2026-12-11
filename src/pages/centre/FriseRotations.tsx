@@ -187,10 +187,16 @@ export function FriseRotations({ rotations, maintenant, coucher, libelleCoucher,
           const LARGE = 96, COURT = 48, MARGE = 6;
           return phases.map(({ r, p }) => {
             const m = minutesDe(r.heure_prevue); if (m === null) return null;
-            const x = px(m);
+            const vrai = px(m);
+            // Une étiquette centrée sur un avion de début ou de fin de journée
+            // dépassait de la piste : « R4 · 9/10 » était coupée au bord du
+            // téléphone. Elle est ramenée dans la piste ; seule sa tige reste à
+            // l'heure exacte.
+            const dedans = (demi: number) => largeur > 0 ? Math.max(demi, Math.min(largeur - demi, vrai)) : vrai;
+            let x = dedans(LARGE / 2 + 8);
             let court = false;
             let rang = finRangee.findIndex(f => x - LARGE / 2 > f + MARGE);
-            if (rang === -1) { court = true; rang = finRangee.findIndex(f => x - COURT / 2 > f + MARGE); }
+            if (rang === -1) { court = true; x = dedans(COURT / 2 + 6); rang = finRangee.findIndex(f => x - COURT / 2 > f + MARGE); }
             const style = stylePastille(p);
             const trait = PHASE_ROTATION[p].fond ?? PHASE_ROTATION[p].trait;
             const titre = `Rotation ${r.numero} · ${libHeure(m)} · ${PHASE_ROTATION[p].libelle}${r.capacite ? ` · ${r.prises}/${r.capacite}` : ''}`;
@@ -209,10 +215,10 @@ export function FriseRotations({ rotations, maintenant, coucher, libelleCoucher,
                 <Icone className="w-3.5 h-3.5" aria-hidden /> R{r.numero}{!court && r.capacite ? ` · ${r.prises}/${r.capacite}` : ''}
               </span>
             );
-            const tige = <span style={{ width: 2, height: 14, background: trait }} />;
+            const tige = <span style={{ width: 2, height: 14, background: trait, transform: `translateX(${(vrai - x).toFixed(1)}px)` }} />;
             return (
               <span key={r.id} className="absolute -translate-x-1/2 flex flex-col items-center"
-                style={{ left: pos(m), top: rang === 0 ? 6 : 48 }} title={titre}>
+                style={{ left: largeur > 0 ? x : pos(m), top: rang === 0 ? 6 : 48 }} title={titre}>
                 {rang === 0 ? <>{etiquette}{tige}</> : <>{tige}{etiquette}</>}
               </span>
             );
