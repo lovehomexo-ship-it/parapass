@@ -36,6 +36,7 @@ const renders = (node: ReactElement) => () => renderToStaticMarkup(<MemoryRouter
 
 import { LandingPage } from './Landing';
 import { LandingChutePage } from './LandingChute';
+import { MentionsLegalesPage } from './MentionsLegales';
 import { LoginPage } from './Login';
 import { RegisterPage } from './Register';
 import { InscriptionCentrePage } from './InscriptionCentre';
@@ -49,6 +50,7 @@ import { TandemPublicPage } from './TandemPublicPage';
 // planter. Ajouter ici toute nouvelle page publique.
 const PAGES: [string, ReactElement][] = [
   ['LandingChutePage (accueil)', <LandingChutePage />],
+  ['MentionsLegalesPage', <MentionsLegalesPage />],
   ['LandingPage (ancienne page d’accueil, conservée)', <LandingPage />],
   ['LoginPage', <LoginPage />],
   ['RegisterPage', <RegisterPage />],

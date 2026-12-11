@@ -10,6 +10,7 @@ import { GlobalDemoProvider, DemoToastProvider } from './lib/DemoContext';
 import { ThemeProvider } from './lib/ThemeContext';
 import { CompleteProfileModal, isProfileIncomplete } from './components/CompleteProfileModal';
 import { LandingChutePage } from './pages/LandingChute';
+import { MentionsLegalesPage } from './pages/MentionsLegales';
 import { LoginPage } from './pages/Login';
 import { RegisterPage } from './pages/Register';
 import { DashboardPage } from './pages/Dashboard';
@@ -176,6 +177,7 @@ function App() {
               <ErrorBoundary>
               <Routes>
                 <Route path="/" element={<LandingChutePage />} />
+                <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/dashboard" element={<ProtectedRoute roles={['parachutiste', 'moniteur', 'moniteur_delegue']}><DashboardPage /></ProtectedRoute>} />
