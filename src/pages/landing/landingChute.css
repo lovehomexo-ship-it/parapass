@@ -194,3 +194,65 @@ html.lpv-actif, html.lpv-actif body { overflow-x: visible; }
   .lpv .carte .app { flex:1; min-height:0; height:auto; width:min(66%, 300px); margin:14px 0 0 auto; border-radius:24px 24px 0 0;
                      -webkit-mask-image:none; mask-image:none; }
 }
+
+/* ═════════════ L'EXPLORATEUR : une liste de fonctions, un appareil qui les montre ═════════════ */
+.lpv .expl-onglets { display:inline-flex; gap:6px; margin-top:28px; padding:6px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); }
+.lpv .expl-onglets button { all:unset; box-sizing:border-box; cursor:pointer; min-height:48px; padding:8px 22px; border-radius:13px; display:flex; flex-direction:column; justify-content:center; color:rgba(255,255,255,.75); }
+.lpv .expl-onglets button b { font-size:16px; font-weight:700; }
+.lpv .expl-onglets button span { font-size:13px; }
+.lpv .expl-onglets button[aria-pressed="true"] { background:var(--orange); color:#fff; }
+.lpv .expl-onglets button:focus-visible, .lpv .expl-liste button:focus-visible { outline:2px solid #FDBA74; outline-offset:2px; }
+
+.lpv .expl { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:clamp(24px, 5vw, 72px); align-items:center; margin-top:32px; }
+.lpv .expl-liste { display:grid; gap:6px; }
+.lpv .expl-liste button { all:unset; box-sizing:border-box; cursor:pointer; position:relative; overflow:hidden; display:block; padding:16px 18px 16px 20px; border-radius:14px;
+                          border-left:3px solid transparent; color:rgba(255,255,255,.72); transition:background .2s, color .2s; }
+.lpv .expl-liste button:hover { background:rgba(255,255,255,.04); color:#fff; }
+.lpv .expl-liste button[aria-pressed="true"] { background:rgba(255,255,255,.07); border-left-color:var(--orange); color:#fff; }
+.lpv .expl-titre { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.lpv .expl-titre b { font-size:18px; font-weight:700; letter-spacing:-.01em; }
+.lpv .expl-titre i { font-style:normal; font-size:13px; font-weight:700; color:#FDBA74; white-space:nowrap; }
+.lpv .expl-texte { display:block; font-size:15px; line-height:1.5; color:rgba(255,255,255,.8); max-height:0; opacity:0; overflow:hidden; transition:max-height .3s ease, opacity .3s ease, margin .3s ease; }
+.lpv .expl-liste button[aria-pressed="true"] .expl-texte { max-height:6em; opacity:1; margin-top:6px; }
+.lpv .expl-jauge { position:absolute; left:0; bottom:0; height:2px; width:100%; background:var(--orange); transform-origin:left; animation:lpv-jauge linear both; }
+@keyframes lpv-jauge { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+
+.lpv .expl-scene { display:flex; flex-direction:column; align-items:center; min-width:0; }
+.lpv .appareil { position:relative; overflow:hidden; background:#0B1D3A; border:9px solid #050B18; outline:1px solid rgba(255,255,255,.3);
+                 box-shadow:0 34px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.6); }
+.lpv .appareil.iphone { width:min(300px, 72vw); aspect-ratio:520/947; border-radius:42px; }
+.lpv .appareil.ipad { width:100%; aspect-ratio:4/3; border-radius:26px; border-width:12px; }
+.lpv .appareil img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 0; opacity:0; transition:opacity .35s ease; }
+.lpv .appareil img.vu { opacity:1; }
+.lpv .expl-legende { display:none; }
+.lpv .expl-pied { margin-top:28px; padding:14px 18px; border-radius:14px; background:rgba(249,115,22,.12); border:1px solid rgba(249,115,22,.35); font-size:15px; line-height:1.5; }
+.lpv .expl-pied b { color:#FDBA74; }
+.lpv .expl-pied a { color:#FDBA74; font-weight:700; white-space:nowrap; }
+
+/* Les tuiles « Apprendre » : l'écran d'abord, deux lignes de texte ensuite. */
+.lpv .tuile.image { padding:0; overflow:hidden; display:flex; flex-direction:column; }
+.lpv .tuile.image figure { margin:0; aspect-ratio:16/11; overflow:hidden; background:#0B1D3A; border-bottom:1px solid rgba(255,255,255,.12); }
+.lpv .tuile.image img { width:100%; height:100%; object-fit:cover; display:block; }
+.lpv .tuile.image b { margin:18px 22px 0; }
+.lpv .tuile.image p { margin:6px 22px 20px; }
+.lpv .tuile.image .tarif { margin:-8px 22px 20px; }
+
+@media (max-width:900px) {
+  .lpv .expl-onglets { display:flex; }
+  .lpv .expl-onglets button { flex:1; padding:8px 12px; text-align:center; align-items:center; }
+  /* Écran étroit : la liste devient une rangée de pastilles au-dessus de l'appareil,
+     pour voir l'écran changer sans avoir à remonter la page. */
+  .lpv .expl { grid-template-columns:1fr; gap:18px; margin-top:20px; }
+  .lpv .expl-liste { display:flex; gap:8px; overflow-x:auto; margin:0 -16px; padding:4px 16px 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .lpv .expl-liste::-webkit-scrollbar { display:none; }
+  .lpv .expl-liste button { flex:none; min-height:44px; display:flex; align-items:center; padding:8px 16px; border-left:0; border-radius:999px; border:1px solid rgba(255,255,255,.2); }
+  .lpv .expl-liste button[aria-pressed="true"] { background:var(--orange); border-color:var(--orange); }
+  .lpv .expl-titre b { font-size:15px; white-space:nowrap; }
+  .lpv .expl-titre i, .lpv .expl-texte { display:none; }
+  /* La phrase passe au-dessus de l'appareil : on la lit sans descendre sous l'écran. */
+  .lpv .expl-legende { display:block; order:-1; margin:0 0 16px; font-size:15px; line-height:1.5; color:rgba(255,255,255,.85); min-height:3em; align-self:stretch; }
+  .lpv .expl-legende b { color:#fff; }
+  .lpv .appareil.ipad { border-width:8px; border-radius:18px; }
+  .lpv .appareil.iphone { width:min(270px, 70vw); }
+}
+@media (prefers-reduced-motion: reduce) { .lpv .expl-jauge { display:none; } .lpv .appareil img, .lpv .expl-texte { transition:none; } }
