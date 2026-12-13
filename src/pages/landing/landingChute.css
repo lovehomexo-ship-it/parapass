@@ -256,3 +256,75 @@ html.lpv-actif, html.lpv-actif body { overflow-x: visible; }
   .lpv .appareil.iphone { width:min(270px, 70vw); }
 }
 @media (prefers-reduced-motion: reduce) { .lpv .expl-jauge { display:none; } .lpv .appareil img, .lpv .expl-texte { transition:none; } }
+
+/* ═════════════ SÉCURITÉ : un bandeau photo, trois onglets, une règle à la fois ═════════════ */
+.lpv .suite.secu { padding-top:0; }
+.lpv .secu-bandeau { position:relative; margin:0 calc(-1 * clamp(16px,4vw,48px)) clamp(28px,4vw,48px); min-height:clamp(300px,34vw,430px); display:flex; align-items:flex-end;
+                     padding:clamp(28px,5vw,56px) clamp(16px,4vw,48px); overflow:hidden; }
+.lpv .secu-bandeau img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 35%; }
+.lpv .secu-bandeau::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(7,20,43,.2) 0%, rgba(7,20,43,.6) 55%, #07142B 100%), linear-gradient(90deg, rgba(7,20,43,.88) 0%, rgba(7,20,43,.5) 45%, rgba(7,20,43,0) 75%); }
+.lpv .secu-bandeau .dans { position:relative; z-index:1; width:100%; }
+.lpv .secu-bandeau h2 { max-width:20ch; }
+.lpv .secu-onglets { margin-top:28px; flex-wrap:wrap; }
+.lpv .secu-onglets button { flex-direction:row; align-items:center; gap:9px; padding:8px 18px; }
+.lpv .secu-onglets svg { width:19px; height:19px; flex:none; }
+.lpv .secu-regles { align-items:start; margin-top:24px; }
+.lpv .secu-aide { font-size:14.5px; color:rgba(255,255,255,.7); margin-bottom:12px; }
+.lpv .secu-pastilles { display:flex; flex-wrap:wrap; gap:8px; }
+.lpv .secu-pastilles button { all:unset; box-sizing:border-box; cursor:pointer; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 14px; border-radius:999px;
+                              font-size:14.5px; font-weight:600; color:rgba(255,255,255,.88); background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.16); transition:background .2s, border-color .2s; }
+.lpv .secu-pastilles button svg { width:18px; height:18px; flex:none; color:#FCA5A5; }
+.lpv .secu-pastilles button.vigilance svg { color:#FBBF24; }
+.lpv .secu-pastilles button .cadenas { width:13px; height:13px; color:rgba(255,255,255,.5); }
+.lpv .secu-pastilles button:hover { background:rgba(255,255,255,.1); }
+.lpv .secu-pastilles button[aria-pressed="true"] { background:rgba(239,68,68,.16); border-color:#F87171; color:#fff; }
+.lpv .secu-pastilles button.vigilance[aria-pressed="true"] { background:rgba(245,158,11,.16); border-color:#FBBF24; }
+.lpv .secu-pastilles button:focus-visible { outline:2px solid #FDBA74; outline-offset:2px; }
+.lpv .secu-detail { margin-top:18px; padding:20px; border-radius:18px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-left:3px solid #F87171; }
+.lpv .secu-detail.vigilance { border-left-color:#FBBF24; }
+.lpv .secu-tete { display:flex; gap:14px; align-items:center; }
+.lpv .secu-tete b { display:block; font-size:19px; letter-spacing:-.01em; margin-top:3px; }
+.lpv .secu-niveau { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#FCA5A5; }
+.lpv .secu-detail.vigilance .secu-niveau { color:#FBBF24; }
+.lpv .secu-niveau svg { width:14px; height:14px; }
+.lpv .secu-detail p { margin-top:12px; font-size:15.5px; line-height:1.55; color:rgba(255,255,255,.86); }
+.lpv .secu-detail .secu-phrase { color:rgba(255,255,255,.68); font-size:14.5px; }
+.lpv .secu-detail .secu-ref { font-size:13px; font-style:italic; color:rgba(255,255,255,.5); }
+.lpv .grille3.secu-socle { grid-template-columns:repeat(4,1fr); margin-top:24px; }
+.lpv .secu-deux { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:24px; }
+.lpv .secu-deux .tuile > b { display:flex; align-items:center; gap:10px; font-size:18px; }
+.lpv .secu-deux .tuile > b svg { width:20px; height:20px; color:#93C5FD; flex:none; }
+.lpv .secu-deux .tuile.vert { background:rgba(16,185,129,.08); border-color:rgba(16,185,129,.3); }
+.lpv .secu-deux .tuile.vert > b svg, .lpv .secu-deux li svg { color:#6EE7B7; }
+.lpv .secu-deux ul { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:11px; }
+.lpv .secu-deux li { display:grid; grid-template-columns:18px 1fr; gap:10px; font-size:15px; line-height:1.5; color:rgba(255,255,255,.85); }
+.lpv .secu-deux li svg { width:17px; height:17px; margin-top:3px; }
+.lpv .secu-deux .puce { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.4); margin:9px 0 0 5px; }
+.lpv .grille3.serre { margin-top:28px; }
+
+/* ═════════════ LE TANDEM, À PART : il s'adresse au grand public, pas aux licenciés ═════════════ */
+.lpv .tandem { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(24px,5vw,72px); align-items:center; }
+.lpv .tandem ul { list-style:none; margin:24px 0 0; padding:0; display:grid; gap:16px; }
+.lpv .tandem li { display:grid; grid-template-columns:44px 1fr; gap:14px; align-items:center; }
+.lpv .tandem li b { display:block; font-size:16.5px; }
+.lpv .tandem li span { display:block; font-size:14.5px; color:rgba(255,255,255,.75); margin-top:2px; }
+.lpv .tandem .ico svg { width:22px; height:22px; }
+.lpv .tandem .prix { display:inline-block; margin-top:24px; padding:10px 16px; border-radius:12px; background:rgba(249,115,22,.12); border:1px solid rgba(249,115,22,.35); font-size:15px; }
+.lpv .tandem .prix b { color:#FDBA74; }
+
+@media (max-width:900px) {
+  .lpv .secu-onglets button { flex:1 1 auto; justify-content:center; }
+  .lpv .grille3.secu-socle { grid-template-columns:1fr 1fr; }
+  .lpv .secu-deux, .lpv .tandem { grid-template-columns:1fr; }
+  .lpv .secu-regles .expl-scene { display:none; }
+}
+@media (max-width:560px) { .lpv .grille3.secu-socle { grid-template-columns:1fr; } .lpv .secu-onglets b { font-size:14.5px; } }
+
+.lpv .grille3.quatre { grid-template-columns:repeat(4,1fr); }
+@media (max-width:900px) { .lpv .grille3.quatre { grid-template-columns:1fr 1fr; } }
+/* Téléphone : le détail passe AU-DESSUS des pastilles, pour le voir changer sous le doigt. */
+@media (max-width:900px) {
+  .lpv .secu-regles > div:first-child { display:flex; flex-direction:column; }
+  .lpv .secu-detail { order:-1; margin:0 0 18px; min-height:15.5em; }
+  .lpv .secu-tete .ico { flex:none; }
+}

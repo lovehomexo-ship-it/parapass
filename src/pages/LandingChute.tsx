@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { DemoSelectModal } from '../components/DemoSelectModal';
 import { SectionSecurite } from '../components/landing/SectionSecurite';
 import { HAUT, MILIEU, BAS } from './landing/contenuChute';
-import { SectionDeuxExperiences, SectionApprendre, SectionModules } from './landing/sectionsApp';
+import { SectionDeuxExperiences, SectionApprendre, SectionModules, SectionTandem } from './landing/sectionsApp';
 import { demarrerScene } from './landing/sceneChute';
 import './landing/landingChute.css';
 
@@ -53,8 +53,7 @@ export function LandingChutePage() {
       <div className="lpv" dangerouslySetInnerHTML={{ __html: HAUT }} />
       <div className="lpv" style={{ minHeight: 0 }}><SectionDeuxExperiences /></div>
       <div className="lpv" style={{ minHeight: 0 }} dangerouslySetInnerHTML={{ __html: MILIEU }} />
-      <SectionSecurite />
-      <div className="lpv" style={{ minHeight: 0 }}><SectionApprendre /><SectionModules /></div>
+      <div className="lpv" style={{ minHeight: 0 }}><SectionSecurite /><SectionApprendre /><SectionModules /><SectionTandem /></div>
       <div className="lpv" style={{ minHeight: 0 }} dangerouslySetInnerHTML={{ __html: BAS }} />
     </div>
   );

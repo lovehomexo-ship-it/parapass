@@ -51,12 +51,24 @@ export function demarrerScene(racine: HTMLElement): () => void {
   const BASCULE = 0.625;                       // passage du ciel au sol, dans un voile de nuage
   const ecran = $('ecran') as unknown as HTMLCanvasElement, ctx = ecran.getContext('2d');
   if (leger) { ecran.width = 768; ecran.height = 432; }
-  let affichee: HTMLImageElement | null = null, posA = 0, posB = 0, posC = 0;
-  function peindre(film: Film, n: number) {
-    let k = n; while (k > 0 && !(film.im[k].complete && film.im[k].naturalWidth)) k--;
-    const im = film.im[k];
-    if (!ctx || im === affichee || !im.naturalWidth) return;
-    ctx.drawImage(im, 0, 0, ecran.width, ecran.height); affichee = im;
+  let affichee = '', posA = 0, posB = 0, posC = 0;
+  // FONDU ENTRE DEUX IMAGES. Le film n'a que quelques dizaines d'images pour
+  // plusieurs écrans de défilement : affichées une à une, le mouvement saute.
+  // On peint donc l'image d'avant, puis celle d'après par-dessus, d'autant plus
+  // opaque qu'on s'en approche — le passage de l'une à l'autre devient continu.
+  const prete = (im?: HTMLImageElement) => !!im && im.complete && im.naturalWidth > 0;
+  function peindre(film: Film, pos: number) {
+    if (!ctx) return;
+    let k = Math.floor(pos); const suiv = film.im[k + 1];
+    let part = calme ? 0 : Math.round((pos - k) * 16) / 16;
+    while (k > 0 && !prete(film.im[k])) { k--; part = 0; }
+    if (!prete(film.im[k])) return;
+    if (part > 0 && !prete(suiv)) part = 0;
+    const cle = `${film.src[k]}|${part}`;
+    if (cle === affichee) return;
+    ctx.globalAlpha = 1; ctx.drawImage(film.im[k], 0, 0, ecran.width, ecran.height);
+    if (part > 0) { ctx.globalAlpha = part; ctx.drawImage(suiv, 0, 0, ecran.width, ecran.height); ctx.globalAlpha = 1; }
+    affichee = cle;
   }
   A.im[0].addEventListener('load', () => peindre(A, 0));
   for (let i = 0; i < 6; i++) suivante();
@@ -84,7 +96,7 @@ export function demarrerScene(racine: HTMLElement): () => void {
     posC += (borne((progres - C.de) / (C.a - C.de), 0, 1) * (C.im.length - 1) - posC) * amorti;
     posB += (borne((progres - B.de) / (B.a - B.de), 0, 1) * (B.im.length - 1) - posB) * amorti;
     const sol = progres >= BASCULE;
-    if (sol) peindre(B, Math.round(posB)); else if (progres >= C.de && posA > A.im.length - 1.6) peindre(C, Math.round(posC)); else peindre(A, Math.round(posA));
+    if (sol) peindre(B, posB); else if (progres >= C.de && posA > A.im.length - 1.6) peindre(C, posC); else peindre(A, posA);
 
     // Le cadre couvre toute la zone en gardant les proportions du film (16:9).
     const W = film.clientWidth, H = film.clientHeight;

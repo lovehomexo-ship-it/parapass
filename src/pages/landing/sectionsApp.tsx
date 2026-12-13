@@ -1,3 +1,4 @@
+import { CalendarDays, Gift, Globe } from 'lucide-react';
 import { Explorateur, type GroupeApp } from './Explorateur';
 
 // Les sections « en images » de la page d'accueil : chaque fonction citée est
@@ -37,19 +38,19 @@ export function SectionDeuxExperiences() {
   );
 }
 
-// Trois modules ont un écran à montrer. Pliage et Finances ne sont pas activés
+// Deux modules ont un écran à montrer (le tandem a sa propre section). Pliage et Finances ne sont pas activés
 // dans le centre de démonstration : ils sont présentés en tuiles, sans capture.
 const MODULES: GroupeApp = {
   onglet: 'Modules', appareil: 'ipad',
   ecrans: [
     { titre: 'Avionnage', tarif: '49,97 € par mois', texte: 'Planches horodatées, file d’attente, largueur désigné, clôture de journée. Module à part.', img: 'c-avionnage', alt: 'Module Avionnage : la journée en rotations et les planches du jour' },
     { titre: 'Academy', tarif: '29,99 € par mois', texte: 'Quiz sécurité, progression des brevets, documents officiels.', img: 'm-academy', alt: 'Module Academy : le classement du quiz sécurité du centre' },
-    { titre: 'Tandem', tarif: '19,99 € par mois', texte: 'Planning, réservations, bons cadeaux, page publique.', img: 'm-tandem', alt: 'Module Tandem : réservations et chiffre d’affaires' },
   ],
 };
 
 const AUTRES_MODULES = [
   { titre: 'Pliage', texte: 'Pliages tracés, QR codes sur les sacs, plieurs et habilitations.', tarif: '29,99 € par mois' },
+  { titre: 'Tandem', texte: 'Planning, réservations, bons cadeaux. Détaillé juste en dessous.', tarif: '19,99 € par mois' },
   { titre: 'Finances', texte: 'Encaissements, rapports et exports.', tarif: '19,99 € par mois' },
   { titre: 'Pack Studio', texte: 'Pliage, Academy, Tandem et Finances réunis. L’avionnage n’en fait pas partie.', tarif: '49,99 € par mois' },
 ];
@@ -61,7 +62,7 @@ export function SectionModules() {
       chapo="Les modules s’ajoutent au socle, à la carte et sans engagement."
       groupes={[MODULES]}
       apres={
-        <div className="grille3 serre">
+        <div className="grille3 serre quatre">
           {AUTRES_MODULES.map(m => (
             <div key={m.titre} className="tuile">
               <b>{m.titre}</b>
@@ -95,6 +96,37 @@ export function SectionApprendre() {
               {a.tarif && <span className="tarif">{a.tarif}</span>}
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const TANDEM = [
+  { icon: CalendarDays, titre: 'Planning et réservations', texte: 'Créneaux ouverts par le centre, dossiers passagers.' },
+  { icon: Gift, titre: 'Bons cadeaux', texte: 'Vendus, utilisés, expirés : suivis au même endroit.' },
+  { icon: Globe, titre: 'Page publique', texte: 'Le grand public réserve son baptême en ligne.' },
+];
+
+// LE TANDEM, À PART : il ne concerne pas les licenciés mais le grand public.
+export function SectionTandem() {
+  return (
+    <section className="suite">
+      <div className="dans tandem">
+        <div>
+          <div className="sur">Module Tandem</div>
+          <h2>Les baptêmes, gérés à part</h2>
+          <ul>
+            {TANDEM.map(t => (
+              <li key={t.titre}><i className="ico"><t.icon aria-hidden /></i><div><b>{t.titre}</b><span>{t.texte}</span></div></li>
+            ))}
+          </ul>
+          <div className="prix"><b>19,99 € par mois</b> · en plus du socle, sans engagement</div>
+        </div>
+        <div className="expl-scene">
+          <div className="appareil ipad">
+            <img className="vu" src="/landing/app/m-tandem.webp" alt="Module Tandem : réservations, sauts effectués et chiffre d’affaires" loading="lazy" decoding="async" />
+          </div>
         </div>
       </div>
     </section>
